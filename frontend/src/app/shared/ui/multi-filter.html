@@ -1,0 +1,32 @@
+<details #details (keydown.escape)="close()">
+  <summary #summary [class.selected]="selected().length">
+    {{ label() }}
+    @if (selected().length) { <span class="count">{{ selected().length }}</span> }
+    <app-icon name="chevron-down" [size]="15" />
+  </summary>
+
+  <div class="panel">
+    <label class="field search">
+      <span class="sr-only">Buscar {{ label() }}</span>
+      <app-icon name="search" [size]="16" />
+      <input class="control" #term type="search" [value]="search()" placeholder="Buscar por nome"
+        (input)="search.set(term.value)" (keydown.enter)="custom() ? toggle(custom()) : null">
+    </label>
+    <div class="options">
+      @for (option of options(); track option) {
+        <label><input type="checkbox" [checked]="isSelected(option)" (change)="toggle(option)"> <span>{{ option }}</span></label>
+      } @empty {
+        @if (!custom()) { <p class="muted">Digite um nome para filtrar.</p> }
+      }
+    </div>
+
+    @if (custom(); as value) {
+      <button type="button" class="btn ghost option-add" (click)="toggle(value); search.set('')">
+        <app-icon name="plus" [size]="16" /> Incluir “{{ value }}”
+      </button>
+    }
+    @if (selected().length) {
+      <button type="button" class="btn ghost clear" (click)="selectionChange.emit([])">Limpar este filtro</button>
+    }
+  </div>
+</details>

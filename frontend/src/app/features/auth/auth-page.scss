@@ -1,0 +1,41 @@
+:host { display: block; }
+.auth-layout { min-height: 100dvh; display: grid; }
+.auth-main { display: grid; place-items: center; padding: 1.75rem var(--gutter); }
+.auth-column { width: min(100%, 27rem); display: grid; gap: 1.2rem; }
+.auth-card { padding: clamp(1.15rem, 4.5vw, 2rem); box-shadow: var(--shadow); }
+.auth-heading { display: grid; gap: .45rem; margin-bottom: 1.35rem; }
+.auth-heading h1 { font-size: clamp(1.55rem, 4vw, 2.12rem); }
+.auth-form { display: grid; gap: .9rem; }
+.auth-form .primary { margin-top: .28rem; min-height: 3rem; }
+.auth-switch { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .1rem .3rem;
+  border-top: 1px solid var(--border); margin-top: 1.15rem; padding-top: .65rem; font-size: .88rem; }
+.auth-switch .btn { padding-inline: .45rem; }
+.auth-hero { display: none; }
+
+@media (min-width: 850px) {
+  .auth-layout { grid-template-columns: minmax(26rem, 1fr) minmax(24rem, .93fr); }
+  .auth-hero {
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 2.4rem;
+    overflow: hidden; isolation: isolate; padding: 3rem; background: var(--sky); color: var(--ink);
+  }
+  .auth-hero::before {
+    position: absolute; z-index: -1; content: ''; width: min(48vw, 38rem); aspect-ratio: 1; left: 13%; top: 9%;
+    border-radius: 50%; background: color-mix(in srgb, var(--surface) 48%, transparent);
+  }
+  .hero-copy { max-width: 27rem; text-align: center; }
+  .hero-copy h2 { font-size: clamp(1.8rem, 3.3vw, 3.15rem); }
+  .hero-copy p { color: var(--muted); margin-top: .75rem; }
+  .shelf { display: flex; align-items: end; justify-content: center; gap: .43rem; height: clamp(13rem, 23vw, 19rem);
+    width: min(29vw, 21rem); padding: 0 1rem .47rem; border-bottom: .45rem solid var(--ink);
+    border-radius: .1rem; }
+  .book-spine { flex: 1; max-width: 3.7rem; border-radius: .35rem .55rem .25rem .25rem; height: 82%; position: relative;
+    box-shadow: inset -5px 0 0 #0001, inset 3px 0 0 #fff3, 3px 6px 12px #17324d25; background: var(--primary); }
+  .book-spine::before, .book-spine::after { content: ''; position: absolute; inset-inline: 13%; height: 3px; background: #fff6; }
+  .book-spine::before { top: 17%; }
+  .book-spine::after { bottom: 18%; }
+  .one { height: 68%; background: var(--ink); }
+  .two { height: 89%; background: var(--primary); }
+  .three { height: 75%; background: #4a83b9; }
+  .four { height: 96%; background: #507383; }
+  .five { height: 66%; background: #648dc0; transform: rotate(11deg); transform-origin: bottom left; }
+}

@@ -1,0 +1,26 @@
+<button class="book-card surface" type="button" (click)="open.emit(book())" [attr.aria-label]="'Editar livro ' + book().title">
+  <div class="cover" [attr.data-tone]="tone()">
+    <div class="cover-art" aria-hidden="true">
+      <app-icon name="book-open" [size]="34" />
+    </div>
+    @if (book().photoUrl; as photo) {
+      @if (failedUrl() !== photo) { <img [src]="photo" alt="" loading="lazy" (error)="failedUrl.set(photo)"> }
+    }
+    @if (book().isRead) { <span class="read"><app-icon name="check" [size]="13" /> Lido</span> }
+  </div>
+
+  <div class="book-info">
+    <h2 [title]="book().title">{{ book().title }}</h2>
+    @if (book().author || book().publisher) {
+      <p class="muted" [title]="(book().author ?? '') + ' ' + (book().publisher ?? '')">
+        {{ book().author }}{{ book().author && book().publisher ? ' · ' : '' }}{{ book().publisher }}
+      </p>
+    }
+    @if (tags().length) {
+      <div class="tags">
+        @for (tag of tags().slice(0, 2); track tag) { <span class="chip selected">{{ tag }}</span> }
+        @if (tags().length > 2) { <span class="chip">+{{ tags().length - 2 }}</span> }
+      </div>
+    }
+  </div>
+</button>

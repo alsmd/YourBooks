@@ -1,0 +1,44 @@
+:host { display: block; min-height: 100dvh; }
+.shell { min-height: 100dvh; }
+.sidebar { display: none; }
+.mobile-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 4.25rem; padding: .65rem var(--gutter); background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.mobile-header a, .sidebar a { text-decoration: none; }
+.profile { background: var(--sky); color: var(--primary); }
+.workspace { min-width: 0; padding: clamp(1.45rem, 4vw, 3rem) var(--gutter) calc(5.75rem + env(safe-area-inset-bottom)); }
+.mobile-nav {
+  position: fixed; z-index: 4; inset: auto 0 0;
+  padding: .35rem .75rem max(.4rem, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 25px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.mobile-nav a {
+  display: grid; justify-items: center; align-content: center; gap: .28rem; min-height: 3.6rem;
+  color: var(--muted); border-radius: .8rem; font-size: .735rem; font-weight: 750; text-decoration: none;
+}
+.mobile-nav a.selected { background: var(--sky); color: var(--primary); }
+
+@media (min-width: 850px) {
+  .shell { display: grid; grid-template-columns: 14.6rem minmax(0, 1fr); }
+  .mobile-header, .mobile-nav { display: none; }
+  .sidebar {
+    display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh;
+    background: var(--surface); border-right: 1px solid var(--border); padding: 1.6rem 1rem 1rem;
+  }
+  .sidebar-brand { margin: 0 .65rem 2.1rem; width: fit-content; }
+  .desktop-nav { display: grid; gap: .4rem; }
+  .desktop-nav a {
+    display: flex; align-items: center; gap: .7rem; border-radius: .75rem; color: var(--muted);
+    padding: .72rem .85rem; font-weight: 730; font-size: .92rem;
+  }
+  .desktop-nav a:hover, .desktop-nav a.selected { color: var(--primary); background: var(--sky); }
+  .sidebar-account {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .45rem;
+    margin-top: auto; padding: .7rem .1rem 0; border-top: 1px solid var(--border);
+  }
+  .avatar { display: grid; place-items: center; width: 2.1rem; aspect-ratio: 1; border-radius: 50%; color: var(--primary); background: var(--sky); }
+  .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; color: var(--muted); }
+  .sidebar-account .icon-btn { min-width: 2.2rem; min-height: 2.2rem; }
+  .workspace { padding-inline: clamp(1.5rem, 4.5vw, 4.6rem); padding-bottom: 3.25rem; }
+}

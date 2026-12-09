@@ -1,0 +1,24 @@
+:host { display: block; min-width: 0; height: 100%; }
+.book-card { width: 100%; height: 100%; padding: 0; overflow: hidden; color: var(--ink); text-align: start;
+  display: flex; flex-direction: column; box-shadow: var(--shadow); transition: box-shadow .18s, border-color .18s; }
+.book-card:hover { border-color: var(--primary); }
+.cover { flex: none; inline-size: 100%; aspect-ratio: 2 / 3; background: var(--sky); overflow: hidden; isolation: isolate; position: relative;
+  --cover-a: #b4d5ee; --cover-b: #dceeff; --cover-line: #2f679563; }
+.cover[data-tone="1"] { --cover-a: #ccd8e8; --cover-b: #e6eff9; --cover-line: #536b9863; }
+.cover[data-tone="2"] { --cover-a: #b8d9dc; --cover-b: #e1f1f2; --cover-line: #2c747b63; }
+.cover[data-tone="3"] { --cover-a: #c6d4ec; --cover-b: #e8effe; --cover-line: #506bb463; }
+.cover-art { position: absolute; display: grid; place-items: center;
+  inset: 8% 14%; background: linear-gradient(140deg, var(--cover-b), var(--cover-a));
+  border: 1px solid var(--cover-line); border-left: 4px solid var(--cover-line); border-radius: .2rem .65rem .65rem .2rem;
+  box-shadow: 4px 5px 0 color-mix(in srgb, var(--cover-line) 65%, transparent), 0 10px 16px #17324d1c; padding: .7rem; }
+.cover-art app-icon { color: var(--primary); }
+.cover img { position: absolute; width: 100%; height: 100%; inset: 0; object-fit: cover; background: var(--canvas); }
+.read { position: absolute; inset: .45rem .45rem auto auto; display: inline-flex; align-items: center; gap: .18rem;
+  padding: .16rem .4rem; border-radius: 1rem; font-weight: 760; font-size: .68rem; background: var(--success-soft); color: var(--success); }
+.book-info { inline-size: 100%; min-inline-size: 0; padding: clamp(.6rem, 2vw, .95rem); }
+.book-info h2 { font-size: 1rem; line-height: 1.24; min-block-size: 2.48em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden; overflow-wrap: anywhere; }
+.book-info p { margin-top: .27rem; font-size: .77rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tags { display: flex; flex-wrap: wrap; gap: .2rem; margin-top: .52rem; }
+.tags .chip { font-size: .65rem; line-height: 1.2; padding: .2rem .38rem; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }

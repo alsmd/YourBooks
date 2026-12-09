@@ -1,0 +1,87 @@
+<section class="surface batch-log" aria-labelledby="batch-heading">
+  <header class="batch-heading">
+    <div>
+      <h2 id="batch-heading">Fila de cadastro</h2>
+      <p class="muted">Selecione um item para ver o andamento e os dados do livro.</p>
+    </div>
+  </header>
+
+  @let counts = queue.counts();
+  <dl class="batch-counts" role="status" aria-atomic="true">
+    <div><dt>Na fila</dt><dd>{{ counts.queued }}</dd></div>
+    <div><dt>Processando</dt><dd>{{ counts.active }}/{{ limit }}</dd></div>
+    <div><dt>Adicionados</dt><dd>{{ counts.saved }}</dd></div>
+    <div><dt>Com problemas</dt><dd>{{ counts.failed }}</dd></div>
+  </dl>
+
+  @if (latest().length) {
+    <ol class="batch-items" aria-label="Itens da fila">
+      @for (item of latest(); track item.id) {
+        @let itemStatus = status[item.status];
+        <li class="batch-item">
+          <button class="batch-row" type="button" (click)="showDetails(item.id)" aria-haspopup="dialog">
+            <app-icon class="batch-source" [name]="item.source === 'isbn' ? 'scan-line' : 'image-plus'" [size]="18" />
+            <span class="batch-text">
+              <strong>{{ item.book?.title || item.recognition?.title || item.label }}</strong>
+              @if (item.book || item.recognition) { <span class="muted">{{ item.label }}</span> }
+              @if (item.message) { <span class="muted batch-message">{{ item.message }}</span> }
+            </span>
+            <span class="batch-status" [attr.data-tone]="itemStatus.tone">
+              <app-icon [name]="itemStatus.icon" [class.spin]="itemStatus.active" [size]="15" /> {{ itemStatus.label }}
+            </span>
+            <app-icon class="batch-arrow" name="chevron-right" [size]="16" />
+          </button>
+          @if (item.status === 'failed') {
+            <button class="btn secondary batch-retry" type="button" (click)="queue.retry(item.id)"
+              [attr.aria-label]="'Tentar novamente o item ' + item.label">
+              <app-icon name="rotate-ccw" [size]="15" /> Tentar novamente
+            </button>
+          }
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="batch-empty muted">Bipe um ISBN ou selecione fotos para começar.</p>
+  }
+</section>
+
+<dialog #detailsDialog class="batch-details" aria-labelledby="batch-details-title" (close)="clearSelection()">
+  @if (selected(); as item) {
+    @let itemStatus = status[item.status];
+    @let data = item.book ?? item.recognition;
+    @let isbn = data?.isbn ?? (item.source === 'isbn' ? item.label : null);
+    <header class="details-head">
+      <h2 id="batch-details-title">{{ data?.title || 'Detalhes do item' }}</h2>
+      <button class="icon-btn" type="button" aria-label="Fechar detalhes" (click)="closeDetails()"><app-icon name="x" /></button>
+    </header>
+    <div class="details-content">
+      <span class="batch-status" role="status" [attr.data-tone]="itemStatus.tone">
+        <app-icon [name]="itemStatus.icon" [class.spin]="itemStatus.active" [size]="15" /> {{ itemStatus.label }}
+      </span>
+      @if (item.message) { <p class="message error">{{ item.message }}</p> }
+      @if (itemStatus.active || item.status === 'queued') {
+        <p class="muted">Os dados aparecem aqui conforme o livro é identificado.</p>
+      }
+      @if (data?.photoUrl; as url) {
+        @if (failedCover() !== url) {
+          <img class="details-cover" [src]="url" alt="Capa do livro" referrerpolicy="no-referrer" (error)="failedCover.set(url)">
+        }
+      }
+      <dl class="details-data">
+        @if (item.source === 'photo') { <div><dt>Arquivo</dt><dd>{{ item.label }}</dd></div> }
+        @if (isbn) { <div><dt>ISBN</dt><dd>{{ isbn }}</dd></div> }
+        @if (data?.author; as author) { <div><dt>Autor</dt><dd>{{ author }}</dd></div> }
+        @if (data?.publisher; as publisher) { <div><dt>Editora</dt><dd>{{ publisher }}</dd></div> }
+        @let categories = item.categories ?? item.recognition?.categories ?? [];
+        @if (categories.length) {
+          <div><dt>Categorias</dt><dd class="details-categories">
+            @for (category of categories; track $index) { <span class="chip">{{ category }}</span> }
+          </dd></div>
+        }
+        @if (data?.description; as description) {
+          <div><dt>Descrição</dt><dd class="details-description">{{ description }}</dd></div>
+        }
+      </dl>
+    </div>
+  }
+</dialog>

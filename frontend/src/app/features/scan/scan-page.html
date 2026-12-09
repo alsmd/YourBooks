@@ -1,0 +1,124 @@
+<section class="page scan-page" [appIsbnScanner]="!editorOpen() && (batchMode() || !busy())" (scanned)="identifyIsbn($event)">
+  <a class="back" routerLink="/catalogo"><app-icon name="arrow-left" [size]="17" /> Voltar ao catálogo</a>
+  <header class="page-heading">
+    <div>
+      <h1>Digitalizar livro</h1>
+      <p class="muted">Identifique um livro pelo ISBN ou por uma foto da capa.</p>
+    </div>
+  </header>
+
+  <section class="surface batch-control" [class.active]="batchMode()" aria-labelledby="batch-mode-title">
+    <span class="batch-control-icon"><app-icon name="library-big" [size]="21" /></span>
+    <div>
+      <h2 id="batch-mode-title">Cadastro em lote</h2>
+      <p class="muted">{{ batchMode() ? 'Bipe o ISBN ou selecione fotos. Os livros identificados serão salvos automaticamente.' :
+        'Ative para cadastrar vários livros pelo scanner ou por fotos.' }}
+        @if (!batchMode() && (queue.counts().active || queue.counts().queued)) { Os itens na fila continuam sendo processados. }
+      </p>
+    </div>
+    <button type="button" class="batch-toggle" role="switch" aria-labelledby="batch-mode-title"
+      [attr.aria-checked]="batchMode()" [disabled]="busy() || editorOpen()" (click)="toggleBatch()">
+      <span class="toggle-track" aria-hidden="true"></span><span>{{ batchMode() ? 'Ativado' : 'Desativado' }}</span>
+    </button>
+    @if (queue.items().length) {
+      @let counts = queue.counts();
+      <a class="batch-jump" href="#batch-heading">
+        <strong>Ver fila</strong>
+        <span>{{ counts.queued }} na fila · {{ counts.active }} processando · {{ counts.saved }} adicionados</span>
+        <app-icon name="chevron-down" [size]="16" />
+      </a>
+    }
+  </section>
+
+  <section class="surface isbn-card" aria-labelledby="isbn-heading">
+    <div class="isbn-heading">
+      <span class="isbn-icon"><app-icon name="scan-line" [size]="21" /></span>
+      <div>
+        <h2 id="isbn-heading">Leitor de ISBN</h2>
+        <p id="isbn-help" class="muted">Bipe o código de barras com um scanner em modo teclado ou digite o ISBN.</p>
+      </div>
+    </div>
+    <form class="isbn-form" (submit)="$event.preventDefault(); identifyIsbn()">
+      <label for="scan-isbn">ISBN</label>
+      <input #isbnField id="scan-isbn" type="text" autocomplete="off" spellcheck="false" maxlength="32" data-isbn-scanner-input
+        aria-describedby="isbn-help" placeholder="ISBN de 10 ou 13 caracteres"
+        [value]="isbnInput()" [readonly]="!batchMode() && busy()" (input)="isbnInput.set(isbnField.value)">
+      <button type="submit" class="btn primary" [disabled]="!batchMode() && busy()">
+        @if (analyzingSource() === 'isbn') { <app-icon name="loader-circle" class="spin" [size]="19" /> }
+        {{ batchMode() ? 'Adicionar à fila' : analyzingSource() === 'isbn' ? 'Buscando…' : 'Buscar ISBN' }}
+      </button>
+    </form>
+  </section>
+
+  @if (error()) { <p class="message error scan-error" role="alert">{{ error() }}</p> }
+
+  <section class="surface scan-card" aria-label="Foto da capa">
+    <div class="scan-stage" [class.has-media]="cameraActive() || (!batchMode() && preview())"
+      [class.batch-stage]="batchMode() && !cameraActive()">
+      <video #video [hidden]="!cameraActive()" autoplay playsinline muted aria-label="Prévia da câmera"></video>
+
+      @if (!cameraActive()) {
+        @if (batchMode()) {
+          <app-icon name="image-plus" [size]="25" />
+          <strong>Fotos das capas</strong>
+          <p class="muted">Selecione várias imagens para adicionar à fila.</p>
+        } @else if (preview(); as photo) {
+          <img class="selected-photo" [src]="photo" alt="Foto da capa selecionada">
+        } @else {
+          <div class="target" aria-hidden="true">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <app-icon name="book-open" [size]="42" />
+          </div>
+          <strong>Posicione a capa no centro</strong>
+          <p class="muted">Boa iluminação ajuda a ler o título e os nomes.</p>
+        }
+      }
+    </div>
+
+    <div class="scan-actions">
+      <input #gallery type="file" accept="image/*" [multiple]="batchMode()" hidden (change)="chooseFile(gallery)">
+      <input #nativeCamera type="file" accept="image/*" capture="environment" hidden (change)="chooseFile(nativeCamera)">
+
+      @if (cameraActive()) {
+        <button type="button" class="btn secondary" (click)="stopCamera()">Fechar câmera</button>
+        <button type="button" class="btn primary" [disabled]="imageLoading()" (click)="takePhoto()">
+          <app-icon name="camera" [size]="19" /> {{ batchMode() ? 'Fotografar e enfileirar' : 'Tirar foto' }}
+        </button>
+      } @else {
+        @if (batchMode() || !file()) {
+          <button type="button" class="btn primary" [disabled]="busy()" (click)="startCamera()">
+            <app-icon [name]="cameraLoading() ? 'loader-circle' : 'camera'" [class.spin]="cameraLoading()" [size]="19" />
+            {{ cameraLoading() ? 'Abrindo…' : 'Abrir câmera' }}
+          </button>
+        }
+
+        <button type="button" class="btn" [class.primary]="batchMode()" [class.secondary]="!batchMode()"
+          [disabled]="!batchMode() && busy()" (click)="gallery.click()">
+          <app-icon name="image-plus" [size]="19" /> {{ batchMode() ? 'Selecionar fotos' : file() ? 'Trocar foto' : 'Selecionar foto' }}
+        </button>
+
+        @if (batchMode() || !file()) {
+          <button type="button" class="btn ghost native-camera" [disabled]="busy()" (click)="nativeCamera.click()">
+            Fotografar pelo dispositivo
+          </button>
+        } @else {
+          <button type="button" class="icon-btn" aria-label="Remover foto" [disabled]="analyzing() || imageLoading()" (click)="clearPhoto()">
+            <app-icon name="x" [size]="19" />
+          </button>
+          <button type="button" class="btn primary" [disabled]="analyzing() || imageLoading()" (click)="identify()">
+            <app-icon [name]="analyzingSource() === 'photo' ? 'loader-circle' : 'scan-line'"
+              [class.spin]="analyzingSource() === 'photo'" [size]="19" />
+            {{ analyzingSource() === 'photo' ? 'Identificando…' : resultSource() === 'photo' ? 'Revisar dados' : 'Identificar livro' }}
+          </button>
+        }
+      }
+    </div>
+  </section>
+
+  @if (batchMode() || queue.items().length) { <app-batch-log /> }
+</section>
+
+@if (editorOpen() && result(); as recognized) {
+  <app-book-editor [recognition]="recognized" [previewUrl]="resultSource() === 'photo' ? preview() : null"
+    (closed)="editorOpen.set(false)" (saved)="finish()" />
+}

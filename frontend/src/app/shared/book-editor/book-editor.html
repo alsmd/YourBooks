@@ -1,0 +1,163 @@
+<dialog #dialog class="book-dialog" aria-labelledby="book-dialog-title" (cancel)="close($event)">
+  <form [formGroup]="form" (ngSubmit)="save()" class="dialog-layout" novalidate>
+    <header class="dialog-head">
+      <div>
+        <h2 id="book-dialog-title">{{ book() ? 'Editar livro' : 'Adicionar livro' }}</h2>
+        @if (recognition()) { <p class="muted">Revise os dados encontrados antes de salvar.</p> }
+        @if (statusMessage()) {
+          <p class="editor-status" role="status"><app-icon name="check" [size]="16" /> {{ statusMessage() }}</p>
+        }
+      </div>
+      <button type="button" class="icon-btn" aria-label="Fechar" [disabled]="busy()" (click)="close()"><app-icon name="x" /></button>
+    </header>
+
+    <div class="dialog-scroll">
+      @let remoteCover = coverUrl();
+      @let localPhoto = previewUrl();
+      @if (remoteCover || localPhoto) {
+        <section class="cover-preview" aria-label="Prévia da capa">
+          @if (remoteCover) {
+            <img [src]="remoteCover" alt="Capa do livro" referrerpolicy="no-referrer" (error)="discardUnavailableCover(remoteCover)">
+          } @else {
+            <img [src]="localPhoto" alt="Foto analisada">
+          }
+          <div>
+            <strong>{{ remoteCover ? 'Capa do livro' : 'Foto analisada' }}</strong>
+            @if (recognition()?.isbn; as isbn) { <p class="muted">ISBN {{ isbn }}</p> }
+          </div>
+        </section>
+      }
+      @if (recognitionLoading()) {
+        <div class="recognition-progress" role="status">
+          <app-icon name="loader-circle" class="spin" [size]="23" />
+          <div><strong>Buscando informações do livro…</strong><p class="muted">ISBN {{ initialIsbn() }}</p></div>
+        </div>
+      } @else if (loading()) {
+        <p class="loading" role="status"><app-icon name="loader-circle" class="spin" [size]="19" /> Carregando cadastros…</p>
+      }
+      @if (recognitionError()) { <p class="message error" role="alert">{{ recognitionError() }} Você pode preencher os dados manualmente.</p> }
+      @if (loadError()) {
+        <div class="message error" role="alert">{{ loadError() }}</div>
+        <button type="button" class="btn secondary" (click)="loadContext()">Tentar novamente</button>
+      }
+
+      <fieldset [hidden]="recognitionLoading()" [disabled]="recognitionLoading() || loading() || busy() || !!loadError()" class="fields">
+        <label class="field">
+          Título
+          <input type="text" class="control" formControlName="title" maxlength="300" required placeholder="Título do livro">
+        </label>
+
+        <label class="field">
+          <span>ISBN <span class="muted">(opcional)</span></span>
+          <input class="control" type="text" formControlName="isbn" [maxlength]="maxIsbnLength" spellcheck="false"
+            placeholder="ISBN de 10 ou 13 caracteres">
+        </label>
+
+        <div class="split">
+          <label class="field">
+            Autor
+            <input class="control" formControlName="author" list="yourbooks-author-suggestions" placeholder="Nome do autor">
+            @if (author().trim()) {
+              @if (knownAuthor()) {
+                <small class="known"><app-icon name="check" [size]="14" /> Autor cadastrado</small>
+              } @else if (author().trim().length <= maxNameLength) {
+                <small>O autor será cadastrado ao salvar.</small>
+              }
+            }
+          </label>
+          <datalist id="yourbooks-author-suggestions">
+            @for (entry of catalogs().authors; track entry.id) { <option [value]="entry.name"></option> }
+          </datalist>
+
+          <label class="field">
+            Editora
+            <input class="control" formControlName="publisher" list="yourbooks-publisher-suggestions" placeholder="Nome da editora">
+            @if (publisher().trim()) {
+              @if (knownPublisher()) {
+                <small class="known"><app-icon name="check" [size]="14" /> Editora cadastrada</small>
+              } @else if (publisher().trim().length <= maxNameLength) {
+                <small>A editora será cadastrada ao salvar.</small>
+              }
+            }
+          </label>
+          <datalist id="yourbooks-publisher-suggestions">
+            @for (entry of catalogs().publishers; track entry.id) { <option [value]="entry.name"></option> }
+          </datalist>
+        </div>
+
+        <section class="categories" aria-labelledby="book-category-title">
+          <h3 id="book-category-title">Categorias</h3>
+          @if (selected().length) {
+            <div class="chips" aria-label="Categorias selecionadas">
+              @for (entry of selected(); track entry) {
+                <button type="button" class="chip selected" [attr.aria-label]="'Remover categoria ' + entry.name" (click)="removeCategory(entry)">
+                  {{ entry.name }} @if (!entry.id) { <span class="new-label">Nova</span> } <app-icon name="x" [size]="13" />
+                </button>
+              }
+            </div>
+          }
+          <div class="category-search">
+            <label class="field">
+              <span class="sr-only">Buscar ou cadastrar categoria</span>
+              <input #categoryName class="control" type="search" [value]="categoryQuery()" [attr.maxlength]="maxNameLength"
+                placeholder="Buscar ou cadastrar categoria" (input)="categoryQuery.set(categoryName.value)"
+                (keydown.enter)="addFromQuery($event)">
+            </label>
+            @if (newCategory()) {
+              <button class="btn secondary" type="button" (click)="addFromQuery()">
+                <app-icon name="plus" [size]="16" /> Adicionar
+              </button>
+            }
+          </div>
+          @if (filteredCategories().length) {
+            <div class="chips available-categories" aria-label="Categorias disponíveis">
+              @for (entry of filteredCategories(); track entry.id) {
+                <button type="button" class="chip" [class.selected]="isSelected(entry)" [attr.aria-pressed]="isSelected(entry)"
+                  (click)="toggleCategory(entry)">
+                  @if (isSelected(entry)) { <app-icon name="check" [size]="13" /> } {{ entry.name }}
+                </button>
+              }
+            </div>
+          }
+          @if (hasNewCategories()) { <p class="muted category-note">As categorias novas serão cadastradas ao salvar.</p> }
+        </section>
+
+        <label class="field">
+          Descrição
+          <textarea class="control" rows="3" formControlName="description" maxlength="5000" placeholder="Descrição do livro"></textarea>
+        </label>
+
+        <label class="field">
+          URL da capa
+          <input class="control" type="url" formControlName="photoUrl" maxlength="2048" placeholder="https://">
+        </label>
+
+        <label class="read-check"><input type="checkbox" formControlName="isRead"> Já li este livro</label>
+      </fieldset>
+
+      @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
+
+      @if (confirmingDelete()) {
+        <div class="message error confirm" role="alert">
+          <span>Excluir <strong>{{ book()?.title }}</strong> da biblioteca?</span>
+          <div>
+            <button type="button" class="btn secondary" [disabled]="busy()" (click)="confirmingDelete.set(false)">Cancelar</button>
+            <button type="button" class="btn danger" [disabled]="busy()" (click)="remove()">Confirmar exclusão</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <footer class="dialog-actions">
+      @if (book() && !confirmingDelete()) {
+        <button type="button" class="icon-btn delete" aria-label="Excluir livro" title="Excluir livro"
+          [disabled]="busy()" (click)="confirmingDelete.set(true)"><app-icon name="trash" /></button>
+      }
+      <button class="btn ghost" type="button" [disabled]="busy()" (click)="close()">Cancelar</button>
+      <button class="btn primary" type="submit" [disabled]="recognitionLoading() || loading() || busy() || !!loadError() || confirmingDelete()">
+        @if (busy()) { <app-icon name="loader-circle" class="spin" [size]="17" /> }
+        {{ busy() ? 'Aguarde…' : 'Salvar livro' }}
+      </button>
+    </footer>
+  </form>
+</dialog>

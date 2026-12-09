@@ -1,0 +1,33 @@
+$surface: #fff;
+$canvas: #f5f9fd;
+$sky: #dceeff;
+$primary: #2563a6;
+$ink: #17324d;
+$muted: #52677c;
+$border: #ccddec;
+$danger: #a32e42;
+$danger-soft: #fff0f2;
+$success: #19664c;
+$success-soft: #e7f6ee;
+$font: 'DM Sans Variable', 'Segoe UI', system-ui, sans-serif;
+
+@mixin tokens {
+  :root {
+    --surface: #{$surface};
+    --canvas: #{$canvas};
+    --sky: #{$sky};
+    --primary: #{$primary};
+    --on-primary: #{$surface};
+    --ink: #{$ink};
+    --muted: #{$muted};
+    --border: #{$border};
+    --danger: #{$danger};
+    --danger-soft: #{$danger-soft};
+    --success: #{$success};
+    --success-soft: #{$success-soft};
+    --font: #{$font};
+    --radius: 1rem;
+    --gutter: clamp(1rem, 4.5vw, 2rem);
+    --shadow: 0 8px 30px color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}

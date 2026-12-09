@@ -1,0 +1,62 @@
+.scan-page { max-width: 53rem; }
+.back { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; font-size: .88rem;
+  font-weight: 740; margin-bottom: .8rem; }
+.batch-control { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .6rem;
+  padding: clamp(.8rem, 3vw, 1.2rem); margin-bottom: 1rem; }
+.batch-control.active { border-color: var(--primary); }
+.batch-control-icon { display: grid; place-items: center; inline-size: 2.35rem; block-size: 2.35rem;
+  border-radius: .6rem; background: var(--sky); color: var(--primary); }
+.batch-control h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.batch-control p { font-size: .88rem; }
+.batch-toggle { grid-column: 2; justify-self: start; display: inline-flex; gap: .45rem; align-items: center;
+  color: var(--ink); border: 0; background: transparent; font: inherit; font-size: .83rem; font-weight: 750;
+  min-height: 2.35rem; padding: .15rem .35rem .15rem 0; cursor: pointer; }
+.batch-toggle:disabled { opacity: .6; cursor: default; }
+.batch-jump { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .5rem;
+  padding: .45rem .55rem; border-radius: .5rem; background: var(--canvas); color: var(--primary); font-size: .8rem;
+  text-decoration: none; }
+.batch-jump span { color: var(--muted); }
+.batch-jump app-icon { margin-inline-start: auto; }
+.toggle-track { inline-size: 2.35rem; block-size: 1.3rem; border: 1px solid var(--border); border-radius: 1rem;
+  position: relative; background: var(--canvas); }
+.toggle-track::after { content: ''; inline-size: .85rem; block-size: .85rem; border-radius: 50%; background: var(--muted);
+  position: absolute; inset: .15rem auto auto .17rem; transition: transform .16s; }
+.active .toggle-track { background: var(--primary); border-color: var(--primary); }
+.active .toggle-track::after { transform: translateX(1rem); background: var(--surface); }
+.isbn-card { display: grid; gap: .9rem; margin-bottom: 1rem; padding: .8rem; }
+.isbn-heading { display: flex; align-items: flex-start; gap: .65rem; }
+.isbn-heading h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.isbn-heading p { font-size: .88rem; }
+.isbn-icon { display: grid; flex: 0 0 2.35rem; height: 2.35rem; place-items: center; border-radius: .6rem;
+  background: var(--canvas); color: var(--primary); }
+.isbn-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .55rem; align-items: end; }
+.isbn-form label { grid-column: 1 / -1; font-size: .85rem; font-weight: 700; }
+.isbn-form input { min-width: 0; width: 100%; }
+.scan-error { margin-bottom: 1rem; }
+.scan-card { display: grid; gap: 1rem; padding: .8rem; }
+.scan-stage { min-height: 15.5rem; display: grid; gap: .48rem; align-content: center; justify-items: center; text-align: center;
+  overflow: hidden; border: 1px dashed var(--border); border-radius: .8rem; background: var(--canvas); padding: 1rem; }
+.scan-stage .muted { font-size: .84rem; max-width: 24ch; }
+.scan-stage.has-media { background: var(--ink); border-style: solid; padding: 0; min-height: auto; }
+.scan-stage.batch-stage { min-height: 0; padding: .8rem; }
+.scan-stage.batch-stage app-icon { color: var(--primary); }
+.scan-stage.batch-stage .muted { max-width: none; }
+video, .selected-photo { display: block; max-height: min(49vh, 27rem); width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+video[hidden] { display: none; }
+.target { position: relative; display: grid; place-items: center; width: 6.2rem; aspect-ratio: 1 / 1.03; color: var(--primary); margin-bottom: .25rem; }
+.corner { width: 1.1rem; height: 1.1rem; border: solid var(--primary); position: absolute; }
+.tl { inset: 0 auto auto 0; border-width: 2px 0 0 2px; border-radius: .4rem 0 0; }
+.tr { inset: 0 0 auto auto; border-width: 2px 2px 0 0; border-radius: 0 .4rem 0 0; }
+.bl { inset: auto auto 0 0; border-width: 0 0 2px 2px; border-radius: 0 0 0 .4rem; }
+.br { inset: auto 0 0 auto; border-width: 0 2px 2px 0; border-radius: 0 0 .4rem; }
+.scan-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
+.native-camera { flex-basis: 100%; }
+@media (min-width: 650px) {
+  .batch-control { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .batch-toggle { grid-column: auto; }
+  .isbn-card { padding: 1.25rem; }
+  .isbn-form { max-width: 31rem; }
+  .scan-card { padding: 1.25rem; }
+  .scan-stage { min-height: 21rem; }
+  .native-camera { flex-basis: auto; margin-inline-end: auto; order: -1; }
+}

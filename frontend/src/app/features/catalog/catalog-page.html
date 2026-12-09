@@ -1,0 +1,81 @@
+<section class="page catalog" [appIsbnScanner]="scannerReady()" [isbnScannerTextFields]="true" (scanned)="lookupIsbn($event)">
+  @let state = booksState();
+  <header class="page-heading">
+    <div>
+      <h1 id="catalog-title">Minha biblioteca</h1>
+      @if (state.status === 'ready') {
+        <p class="muted">{{ state.data.totalItems }} {{ state.data.totalItems === 1 ? 'livro' : 'livros' }} {{ hasFilters() ? 'encontrados' : 'no catálogo' }}</p>
+      }
+    </div>
+    <button class="btn primary" type="button" [disabled]="!!scanStatus()" (click)="open()"><app-icon name="plus" [size]="19" /> Adicionar livro</button>
+  </header>
+
+  <section class="filters surface" aria-label="Filtros do catálogo">
+    <label class="catalog-search">
+      <span class="muted">Buscar no catálogo</span>
+      <input #searchInput class="control" type="search" maxlength="300" autocomplete="off" placeholder="Título ou ISBN"
+        [value]="search()" (input)="setSearch(searchInput.value)">
+    </label>
+    <span class="filter-heading"><app-icon name="sliders-horizontal" [size]="17" /> Filtros</span>
+    <div class="filter-options">
+      <app-multi-filter label="Autores" [entries]="catalogs().authors" [selected]="filters().authors" (selectionChange)="setFilter('authors', $event)" />
+      <app-multi-filter label="Editoras" [entries]="catalogs().publishers" [selected]="filters().publishers" (selectionChange)="setFilter('publishers', $event)" />
+      <app-multi-filter label="Categorias" [entries]="catalogs().categories" [selected]="filters().categories" (selectionChange)="setFilter('categories', $event)" />
+    </div>
+    @if (hasFilters()) {
+      <button class="btn ghost clear-filters" type="button" (click)="clearFilters()">Limpar filtros</button>
+    }
+    @if (catalogError()) {
+      <button class="btn ghost" type="button" (click)="reloadCatalogs()"><app-icon name="rotate-ccw" [size]="16" /> Recarregar opções</button>
+    }
+  </section>
+
+  @if (notice()) { <p class="message success catalog-notice" role="status">{{ notice() }}</p> }
+  @if (scanStatus()) { <p class="message catalog-notice" role="status">{{ scanStatus() }}</p> }
+  @if (scanError()) { <p class="message error catalog-notice" role="alert">{{ scanError() }}</p> }
+
+  @switch (state.status) {
+    @case ('loading') { <app-feedback kind="loading" title="Carregando seus livros" /> }
+    @case ('error') {
+      <app-feedback kind="error" title="Erro ao carregar o catálogo" [description]="state.message"
+        actionLabel="Tentar novamente" (action)="reloadBooks()" />
+    }
+    @case ('ready') {
+      @if (state.data.items.length) {
+        <div class="book-grid">
+          @for (book of state.data.items; track book.id) {
+            <app-book-card [book]="book" [categories]="catalogs().categories" (open)="open($event)" />
+          }
+        </div>
+      } @else if (hasFilters()) {
+        <app-feedback icon="search" title="Nenhum livro encontrado" description="Experimente ajustar os filtros."
+          actionLabel="Limpar filtros" (action)="clearFilters()" />
+      } @else {
+        <app-feedback title="Sua biblioteca está vazia" description="Cadastre um livro ou digitalize a foto da capa."
+          actionLabel="Adicionar livro" (action)="open()" />
+      }
+
+      @if (state.data.totalPages > 1) {
+        <nav class="pagination" aria-label="Paginação de livros">
+          <button class="btn secondary" type="button" aria-label="Página anterior"
+            [disabled]="page() <= 1" (click)="goToPage(page() - 1)"><app-icon name="chevron-left" [size]="18" /></button>
+          <span>Página {{ state.data.page }} de {{ state.data.totalPages }}</span>
+          <button class="btn secondary" type="button" aria-label="Próxima página"
+            [disabled]="page() >= state.data.totalPages" (click)="goToPage(page() + 1)"><app-icon name="chevron-right" [size]="18" /></button>
+        </nav>
+      }
+    }
+  }
+</section>
+
+@if (missingIsbn(); as isbn) {
+  <app-confirm-dialog title="Livro não encontrado" description="Esse ISBN ainda não está no seu catálogo. Gostaria de cadastrar o livro?"
+    confirmLabel="Cadastrar livro" (dismissed)="missingIsbn.set(null)" (confirmed)="registerScannedBook(isbn)" />
+}
+
+@if (editor(); as edit) {
+  <app-book-editor [book]="edit.book" [initialIsbn]="edit.isbn ?? null" [recognition]="edit.recognition ?? null"
+    [recognitionLoading]="edit.recognitionLoading ?? false"
+    [statusMessage]="edit.status ?? ''" [recognitionError]="edit.recognitionError ?? ''"
+    (closed)="editor.set(null)" (saved)="onSave()" (removed)="onRemove()" />
+}

@@ -1,0 +1,17 @@
+.filters { display: flex; flex-wrap: wrap; align-items: center; padding: .68rem .72rem; gap: .53rem; margin-bottom: 1.15rem; }
+.catalog-search { flex: 0 0 100%; display: grid; gap: .25rem; font-size: .85rem; font-weight: 750; }
+.catalog-search input { width: 100%; }
+.filter-heading { display: inline-flex; align-items: center; gap: .38rem; color: var(--muted); font-weight: 750; font-size: .85rem; }
+.filter-options { display: flex; flex-wrap: wrap; align-items: center; gap: .33rem; }
+.clear-filters { margin-inline-start: auto; min-height: 2.5rem; font-size: .85rem; }
+.catalog-notice { margin-bottom: .75rem; }
+.book-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: .88rem; padding-top: 1.4rem; font-size: .9rem; font-weight: 750; }
+.pagination button { padding-inline: .65rem; }
+@media (min-width: 440px) { .filters { padding-inline: .9rem; gap: .65rem; } }
+@media (max-width: 510px) { .filter-heading { flex-basis: 100%; } }
+@media (min-width: 640px) { .book-grid { grid-template-columns: repeat(auto-fill, minmax(10.25rem, 1fr)); gap: 1rem; } }
+@media (min-width: 1100px) {
+  .book-grid { grid-template-columns: repeat(auto-fill, minmax(11.3rem, 1fr)); }
+  .filters { margin-bottom: 1.45rem; }
+}

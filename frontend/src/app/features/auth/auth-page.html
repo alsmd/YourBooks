@@ -1,0 +1,58 @@
+<main class="auth-layout">
+  <div class="auth-main">
+    <div class="auth-column">
+      <app-brand />
+      <section class="auth-card surface" aria-labelledby="auth-title">
+        <div class="auth-heading">
+          <h1 id="auth-title">{{ mode() === 'login' ? 'Entre na sua biblioteca' : 'Crie sua biblioteca' }}</h1>
+          <p class="muted">{{ mode() === 'login' ? 'Acesse sua coleção e continue de onde parou.' : 'Sua coleção de livros começa aqui.' }}</p>
+        </div>
+
+        <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label class="field">
+            E-mail
+            <input class="control" type="email" inputmode="email" autocomplete="email" formControlName="email"
+              placeholder="voce@exemplo.com" required>
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <span class="field-error">Informe um e-mail válido.</span>
+            }
+          </label>
+          <label class="field">
+            Senha
+            <input class="control" type="password" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+              formControlName="password" placeholder="Pelo menos 8 caracteres" required>
+            @if (form.controls.password.touched && form.controls.password.invalid) {
+              <span class="field-error">Use uma senha de 8 a 128 caracteres.</span>
+            }
+          </label>
+
+          @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
+
+          <button class="btn primary" type="submit" [disabled]="busy()">
+            @if (busy()) { <app-icon name="loader-circle" [size]="18" class="spin" /> }
+            {{ busy() ? 'Aguarde…' : mode() === 'login' ? 'Entrar' : 'Criar conta' }}
+            @if (!busy()) { <app-icon name="arrow-right" [size]="18" /> }
+          </button>
+        </form>
+
+        <div class="auth-switch">
+          <span class="muted">{{ mode() === 'login' ? 'Primeira vez por aqui?' : 'Já tem uma conta?' }}</span>
+          <button class="btn ghost" type="button" (click)="changeMode()" [disabled]="busy()">
+            {{ mode() === 'login' ? 'Criar conta' : 'Fazer login' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <aside class="auth-hero">
+    <div class="shelf" aria-hidden="true">
+      <span class="book-spine one"></span><span class="book-spine two"></span><span class="book-spine three"></span>
+      <span class="book-spine four"></span><span class="book-spine five"></span>
+    </div>
+    <div class="hero-copy">
+      <h2>Todos os seus livros em um só lugar</h2>
+      <p>Cadastre os títulos da sua coleção e descubra os dados de um livro fotografando a capa.</p>
+    </div>
+  </aside>
+</main>

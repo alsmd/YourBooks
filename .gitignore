@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.env
+.env.*
+!.env.example
+*.user
+*.log
+appsettings.Local.json
+appsettings.*.Local.json
