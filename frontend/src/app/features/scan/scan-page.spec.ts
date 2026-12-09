@@ -1,10 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of, type Observable } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryApi } from '../../core/api/library-api';
-import { EMPTY_CATALOGS } from '../../core/api/library.models';
+import { EMPTY_CATALOGS, type BookInput, type RecognizedBook, type Session } from '../../core/api/library.models';
+import { SessionStore } from '../../core/auth/session-store';
 import { CatalogResolver } from '../../core/catalog/catalog-resolver';
 import { ISBN_SCAN_GAP_MS } from '../../shared/ui/isbn-reader';
 import { BookBatchQueue, type BatchItem } from './book-batch-queue';
@@ -129,6 +130,88 @@ describe('Digitalização por ISBN', () => {
       fixture.destroy();
     }
   });
+});
+
+it('edita um livro já adicionado pelo modal da fila e atualiza seus detalhes', async () => {
+  const isbn = '9780385472579';
+  const active = signal<Session | null>({ userId: 'leitor', email: 'leitor@example.test', token: 'teste', expiresAt: '2099-01-01' });
+  const category = { id: 'ficcao', name: 'Ficção' };
+  const recognizeByIsbn = vi.fn<() => Observable<RecognizedBook>>()
+    .mockReturnValueOnce(of({ title: 'Livro do lote', categories: [] }))
+    .mockReturnValue(NEVER);
+  const saveBook = vi.fn((book: BookInput, id?: string) => of({ ...book, id: id ?? 'livro-do-lote' }));
+  const { showModal, close } = HTMLDialogElement.prototype;
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+  TestBed.configureTestingModule({
+    imports: [ScanPage],
+    providers: [
+      provideRouter([]),
+      { provide: SessionStore, useValue: { user: active, active } },
+      { provide: LibraryApi, useValue: { recognizeByIsbn, saveBook, catalogs: () => of({ ...EMPTY_CATALOGS, categories: [category] }) } },
+      { provide: CatalogResolver, useValue: {} },
+    ],
+  });
+  const fixture = TestBed.createComponent(ScanPage);
+  const queue = TestBed.inject(BookBatchQueue);
+  const root: HTMLElement = fixture.nativeElement;
+  try {
+    queue.addIsbn(isbn);
+    queue.addIsbn(isbn);
+    await vi.waitFor(() => expect(queue.counts().saved).toBe(1));
+    fixture.detectChanges();
+
+    const [pendingRow, savedRow] = root.querySelectorAll<HTMLButtonElement>('.batch-row');
+    const details = root.querySelector<HTMLDialogElement>('dialog.batch-details')!;
+    pendingRow.click();
+    fixture.detectChanges();
+    expect(details.querySelector('.details-actions')).toBeNull();
+    details.close();
+
+    savedRow.click();
+    fixture.detectChanges();
+    details.querySelector<HTMLButtonElement>('.details-actions button')!.click();
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('app-book-editor .available-categories button')).not.toBeNull();
+    });
+
+    expect(details.open).toBe(false);
+    const editor = root.querySelector('app-book-editor')!;
+    const title = editor.querySelector<HTMLInputElement>('input[formcontrolname="title"]')!;
+    expect(title.value).toBe('Livro do lote');
+    title.value = 'Título corrigido';
+    title.dispatchEvent(new Event('input'));
+    editor.querySelector<HTMLButtonElement>('.available-categories button')!.click();
+
+    for (const key of isbn) document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    expect(recognizeByIsbn).toHaveBeenCalledTimes(2);
+
+    editor.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(queue.items()[0].book?.title).toBe('Título corrigido'));
+    fixture.detectChanges();
+    expect(saveBook).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Título corrigido', categoryIds: ['ficcao'] }), 'livro-do-lote');
+    expect(root.querySelector('app-book-editor')).toBeNull();
+    expect(root.querySelector('.batch-log .message.success')?.textContent).toBe('Livro atualizado.');
+
+    savedRow.click();
+    fixture.detectChanges();
+    expect(details.querySelector('h2')?.textContent).toBe('Título corrigido');
+    expect(details.querySelector('.details-categories')?.textContent).toContain('Ficção');
+  } finally {
+    active.set(null);
+    TestBed.tick();
+    fixture.destroy();
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = close;
+  }
 });
 
 it('confirma cada foto da câmera após enfileirar e mostra o erro se o lote rejeitar a foto', async () => {

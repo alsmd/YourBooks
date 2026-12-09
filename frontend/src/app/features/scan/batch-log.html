@@ -19,12 +19,14 @@
     <div><dt>Com problemas</dt><dd>{{ counts.failed }}</dd></div>
   </dl>
 
+  @if (notice()) { <p class="message success" role="status">{{ notice() }}</p> }
+
   @if (latest().length) {
     <ol class="batch-items" aria-label="Itens da fila">
       @for (item of latest(); track item.id) {
         @let itemStatus = status[item.status];
         <li class="batch-item">
-          <button class="batch-row" type="button" (click)="showDetails(item.id)" aria-haspopup="dialog">
+          <button class="batch-row" type="button" [disabled]="detailsDisabled()" (click)="showDetails(item.id)" aria-haspopup="dialog">
             <app-icon class="batch-source" [name]="item.source === 'isbn' ? 'scan-line' : 'image-plus'" [size]="18" />
             <span class="batch-text">
               <strong>{{ item.book?.title || item.recognition?.title || item.label }}</strong>
@@ -54,7 +56,7 @@
   @if (selected(); as item) {
     @let itemStatus = status[item.status];
     @let data = item.book ?? item.recognition;
-    @let isbn = data?.isbn ?? (item.source === 'isbn' ? item.label : null);
+    @let isbn = item.book ? item.book.isbn : data?.isbn ?? (item.source === 'isbn' ? item.label : null);
     <header class="details-head">
       <h2 id="batch-details-title">{{ data?.title || 'Detalhes do item' }}</h2>
       <button class="icon-btn" type="button" aria-label="Fechar detalhes" (click)="closeDetails()"><app-icon name="x" /></button>
@@ -88,5 +90,16 @@
         }
       </dl>
     </div>
+    @if (item.book; as book) {
+      <footer class="details-actions">
+        <button class="btn primary" type="button" (click)="editBook(book)">
+          <app-icon name="pencil" [size]="17" /> Editar livro
+        </button>
+      </footer>
+    }
   }
 </dialog>
+
+@if (editingBook(); as book) {
+  <app-book-editor [book]="book" [allowDelete]="false" (closed)="editingBook.set(null)" (saved)="bookUpdated($event)" />
+}

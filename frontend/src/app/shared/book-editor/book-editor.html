@@ -149,7 +149,7 @@
     </div>
 
     <footer class="dialog-actions">
-      @if (book() && !confirmingDelete()) {
+      @if (book() && allowDelete() && !confirmingDelete()) {
         <button type="button" class="icon-btn delete" aria-label="Excluir livro" title="Excluir livro"
           [disabled]="busy()" (click)="confirmingDelete.set(true)"><app-icon name="trash" /></button>
       }

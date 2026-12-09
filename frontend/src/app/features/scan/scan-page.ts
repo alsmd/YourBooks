@@ -27,6 +27,7 @@ export class ScanPage implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly queue = inject(BookBatchQueue);
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
+  private readonly batchLog = viewChild(BatchLog);
   private stream: MediaStream | null = null;
   protected readonly cameraActive = signal(false);
   protected readonly cameraLoading = signal(false);
@@ -41,6 +42,7 @@ export class ScanPage implements OnDestroy {
   protected readonly result = signal<RecognizedBook | null>(null);
   protected readonly resultSource = signal<RecognitionSource | null>(null);
   protected readonly editorOpen = signal(false);
+  protected readonly dialogOpen = computed(() => this.editorOpen() || !!this.batchLog()?.dialogOpen());
   protected readonly batchMode = signal(false);
   protected readonly error = signal('');
 
@@ -170,7 +172,7 @@ export class ScanPage implements OnDestroy {
   }
 
   protected async identifyIsbn(input = this.isbnInput()): Promise<void> {
-    if (this.editorOpen() || (!this.batchMode() && this.busy())) return;
+    if (this.dialogOpen() || (!this.batchMode() && this.busy())) return;
     const isbn = normalizeIsbn(input);
     if (!isbn) {
       this.error.set('Informe um ISBN válido de 10 ou 13 caracteres.');

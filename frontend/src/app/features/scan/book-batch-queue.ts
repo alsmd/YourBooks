@@ -91,6 +91,14 @@ export class BookBatchQueue {
       item.status !== 'saved' && item.status !== 'failed' && item.status !== 'unconfirmed'));
   }
 
+  updateSavedBook(book: Book, categories: string[]): void {
+    const batch = this.batch;
+    if (!batch || this.sessions.active() !== batch.owner) return;
+
+    this.entries.update(items => items.map(item =>
+      item.book?.id === book.id ? { ...item, book, categories } : item));
+  }
+
   retry(id: number): void {
     const batch = this.batch;
     if (!batch || this.sessions.active() !== batch.owner) return;

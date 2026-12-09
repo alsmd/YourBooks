@@ -18,6 +18,11 @@ interface CategoryChoice {
   name: string;
 }
 
+export interface BookEditorSave {
+  book: Book;
+  categoryNames: string[];
+}
+
 @Component({
   selector: 'app-book-editor',
   imports: [Icon, ReactiveFormsModule],
@@ -32,8 +37,9 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
   readonly statusMessage = input('');
   readonly recognitionError = input('');
   readonly recognitionLoading = input(false);
+  readonly allowDelete = input(true);
   readonly closed = output<void>();
-  readonly saved = output<Book>();
+  readonly saved = output<BookEditorSave>();
   readonly removed = output<string>();
 
   private readonly api = inject(LibraryApi);
@@ -237,9 +243,11 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
       const [savedAuthor, savedPublisher, categories] = await Promise.all([
         this.canonicalName('authors', author),
         this.canonicalName('publishers', publisher),
-        Promise.all(this.selected().map(async item =>
-          item.id ?? (await this.resolver.ensure('categories', item.name, this.catalogs().categories)).id)),
+        Promise.all(this.selected().map(item => item.id
+          ? { id: item.id, name: item.name }
+          : this.resolver.ensure('categories', item.name, this.catalogs().categories))),
       ]);
+      const namesById = new Map(categories.map(({ id, name }) => [id, name]));
 
       const result = await firstValueFrom(this.api.saveBook({
         title,
@@ -249,10 +257,10 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
         photoUrl: this.coverUrl(),
         isbn,
         isRead: metadata.isRead,
-        categoryIds: [...new Set(categories)],
+        categoryIds: [...namesById.keys()],
       }, previous?.id));
 
-      this.saved.emit(result);
+      this.saved.emit({ book: result, categoryNames: result.categoryIds.flatMap(id => namesById.get(id) ?? []) });
     } catch (error) {
       this.error.set(requestMessage(error, 'Não foi possível salvar o livro.'));
     } finally {
@@ -262,7 +270,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
 
   protected async remove(): Promise<void> {
     const book = this.book();
-    if (!book || this.busy() || !this.confirmingDelete()) return;
+    if (!book || !this.allowDelete() || this.busy() || !this.confirmingDelete()) return;
 
     this.error.set('');
     this.busy.set(true);

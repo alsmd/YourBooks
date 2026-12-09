@@ -1,4 +1,4 @@
-<section class="page scan-page" [appIsbnScanner]="!editorOpen() && (batchMode() || !busy())" (scanned)="identifyIsbn($event)">
+<section class="page scan-page" [appIsbnScanner]="!dialogOpen() && (batchMode() || !busy())" (scanned)="identifyIsbn($event)">
   <a class="back" routerLink="/catalogo"><app-icon name="arrow-left" [size]="17" /> Voltar ao catálogo</a>
   <header class="page-heading">
     <div>
@@ -130,7 +130,7 @@
     </div>
   </section>
 
-  @if (batchMode() || queue.items().length) { <app-batch-log /> }
+  @if (batchMode() || queue.items().length) { <app-batch-log [detailsDisabled]="analyzing() || editorOpen()" /> }
 </section>
 
 @if (editorOpen() && result(); as recognized) {
