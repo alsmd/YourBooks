@@ -57,6 +57,12 @@
       [class.batch-stage]="batchMode() && !cameraActive()">
       <video #video [hidden]="!cameraActive()" autoplay playsinline muted aria-label="Prévia da câmera"></video>
 
+      @if (cameraActive() && queuedCameraPhotos()) {
+        @for (capture of [queuedCameraPhotos()]; track capture) {
+          <span class="capture-flash" aria-hidden="true"></span>
+        }
+      }
+
       @if (!cameraActive()) {
         @if (batchMode()) {
           <app-icon name="image-plus" [size]="25" />
@@ -80,9 +86,18 @@
       <input #nativeCamera type="file" accept="image/*" capture="environment" hidden (change)="chooseFile(nativeCamera)">
 
       @if (cameraActive()) {
-        <button type="button" class="btn secondary" (click)="stopCamera()">Fechar câmera</button>
+        @if (batchMode()) {
+          <p class="capture-status" role="status">
+            @if (queuedCameraPhotos(); as count) {
+              <app-icon name="check" [size]="16" />
+              {{ count }} {{ count === 1 ? 'foto enviada para a fila' : 'fotos enviadas para a fila' }}
+            }
+          </p>
+        }
+        <button type="button" class="btn secondary" [disabled]="imageLoading()" (click)="stopCamera()">Fechar câmera</button>
         <button type="button" class="btn primary" [disabled]="imageLoading()" (click)="takePhoto()">
-          <app-icon name="camera" [size]="19" /> {{ batchMode() ? 'Fotografar e enfileirar' : 'Tirar foto' }}
+          <app-icon [name]="imageLoading() ? 'loader-circle' : 'camera'" [class.spin]="imageLoading()" [size]="19" />
+          {{ imageLoading() ? 'Capturando…' : batchMode() ? 'Fotografar e enfileirar' : 'Tirar foto' }}
         </button>
       } @else {
         @if (batchMode() || !file()) {

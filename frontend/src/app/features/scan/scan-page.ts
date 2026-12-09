@@ -31,6 +31,7 @@ export class ScanPage implements OnDestroy {
   protected readonly cameraActive = signal(false);
   protected readonly cameraLoading = signal(false);
   protected readonly imageLoading = signal(false);
+  protected readonly queuedCameraPhotos = signal(0);
   protected readonly analyzingSource = signal<RecognitionSource | null>(null);
   protected readonly analyzing = computed(() => this.analyzingSource() !== null);
   protected readonly busy = computed(() => this.analyzing() || this.imageLoading() || this.cameraLoading());
@@ -81,6 +82,7 @@ export class ScanPage implements OnDestroy {
     this.stream = null;
     if (this.cameraActive() && !this.destroyRef.destroyed) this.video().nativeElement.srcObject = null;
     this.cameraActive.set(false);
+    this.queuedCameraPhotos.set(0);
   }
 
   protected async takePhoto(): Promise<void> {
@@ -90,8 +92,11 @@ export class ScanPage implements OnDestroy {
     try {
       const next = await captureFrame(this.video().nativeElement);
       if (this.destroyRef.destroyed) return;
-      if (this.batchMode()) this.enqueuePhotos([next], 'Foto da câmera');
-      else this.updateFile(next);
+      if (this.batchMode()) {
+        if (this.enqueuePhotos([next], 'Foto da câmera')) this.queuedCameraPhotos.update(count => count + 1);
+      } else {
+        this.updateFile(next);
+      }
     } catch (error) {
       this.error.set(requestMessage(error, 'Não foi possível tirar a foto.'));
     } finally {
@@ -127,11 +132,14 @@ export class ScanPage implements OnDestroy {
   protected toggleBatch(): void {
     if (this.busy() || this.editorOpen()) return;
     this.batchMode.update(active => !active);
+    this.queuedCameraPhotos.set(0);
     this.error.set('');
   }
 
-  private enqueuePhotos(files: File[], label?: string): void {
-    this.error.set(this.queue.addPhotos(files, label) ? '' : 'Entre na sua conta para usar o cadastro em lote.');
+  private enqueuePhotos(files: File[], label?: string): boolean {
+    const added = this.queue.addPhotos(files, label);
+    this.error.set(added ? '' : 'Entre na sua conta para usar o cadastro em lote.');
+    return added;
   }
 
   protected clearPhoto(): void {

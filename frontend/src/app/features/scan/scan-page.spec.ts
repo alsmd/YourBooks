@@ -61,8 +61,10 @@ describe('Digitalização por ISBN', () => {
     const addIsbn = vi.fn(() => true);
     const addPhotos = vi.fn(() => true);
     const retry = vi.fn();
+    const clearFinished = vi.fn();
     const recognizeByIsbn = vi.fn();
     const items = signal<BatchItem[]>([]);
+    const counts = signal({ queued: 0, active: 0, saved: 0, failed: 0 });
     const showModal = HTMLDialogElement.prototype.showModal;
     HTMLDialogElement.prototype.showModal = vi.fn();
     TestBed.configureTestingModule({
@@ -71,7 +73,7 @@ describe('Digitalização por ISBN', () => {
         provideRouter([]),
         { provide: LibraryApi, useValue: { recognizeByIsbn } },
         { provide: BookBatchQueue, useValue: {
-          addIsbn, addPhotos, retry, items, counts: signal({ queued: 0, active: 0, saved: 0, failed: 0 }),
+          addIsbn, addPhotos, retry, clearFinished, items, counts,
         } },
       ],
     });
@@ -96,6 +98,8 @@ describe('Digitalização por ISBN', () => {
       expect(addPhotos).toHaveBeenCalledExactlyOnceWith(photos, undefined);
       expect(recognizeByIsbn).not.toHaveBeenCalled();
       expect(root.querySelector('app-book-editor')).toBeNull();
+      const clearButton = root.querySelector<HTMLButtonElement>('.batch-clear')!;
+      expect(clearButton.disabled).toBe(true);
 
       items.set([
         { id: 1, source: 'photo', label: 'capa.jpg', status: 'failed' },
@@ -104,7 +108,10 @@ describe('Digitalização por ISBN', () => {
         id: 'adicionado', title: 'Livro adicionado', author: 'Autora', publisher: null, description: null,
         photoUrl: null, isbn, isRead: false, categoryIds: ['categoria'],
       } }]);
+      counts.set({ queued: 0, active: 0, saved: 1, failed: 2 });
       fixture.detectChanges();
+      clearButton.click();
+      expect(clearFinished).toHaveBeenCalledOnce();
       const retryButtons = root.querySelectorAll<HTMLButtonElement>('.batch-retry');
       expect(retryButtons).toHaveLength(1);
       retryButtons[0].click();
@@ -122,4 +129,73 @@ describe('Digitalização por ISBN', () => {
       fixture.destroy();
     }
   });
+});
+
+it('confirma cada foto da câmera após enfileirar e mostra o erro se o lote rejeitar a foto', async () => {
+  const canvasContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')
+    .mockImplementation(callback => callback(new Blob(['capa'], { type: 'image/jpeg' })));
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  const mediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia: async () => ({ getTracks: () => [] }) },
+  });
+  const addPhotos = vi.fn(() => true).mockReturnValueOnce(false);
+  TestBed.configureTestingModule({
+    imports: [ScanPage],
+    providers: [
+      provideRouter([]),
+      { provide: LibraryApi, useValue: {} },
+      { provide: BookBatchQueue, useValue: {
+        addPhotos, items: signal([]), counts: signal({ queued: 0, active: 0, saved: 0, failed: 0 }),
+      } },
+    ],
+  });
+  const fixture = TestBed.createComponent(ScanPage);
+  const root: HTMLElement = fixture.nativeElement;
+  try {
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.scan-actions .primary')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    Object.defineProperties(root.querySelector('video')!, {
+      videoWidth: { value: 640 }, videoHeight: { value: 480 }, readyState: { value: 2 },
+    });
+    const shutter = root.querySelector<HTMLButtonElement>('.scan-actions .primary')!;
+
+    shutter.click();
+    fixture.detectChanges();
+    expect(shutter.textContent).toContain('Capturando');
+    await vi.waitFor(() => expect(addPhotos, root.querySelector('.scan-error')?.textContent ?? undefined).toHaveBeenCalledOnce());
+    fixture.detectChanges();
+    expect(addPhotos).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ name: 'capa.jpg', type: 'image/jpeg' }),
+    ], 'Foto da câmera');
+    expect(root.querySelector('.capture-flash')).toBeNull();
+    expect(root.querySelector('.scan-error')?.textContent).toContain('Entre na sua conta');
+
+    shutter.click();
+    await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledTimes(2));
+    fixture.detectChanges();
+    const firstFlash = root.querySelector('.capture-flash');
+    expect(firstFlash).not.toBeNull();
+    expect(root.querySelector('.capture-status')?.textContent).toContain('1 foto enviada para a fila');
+
+    shutter.click();
+    await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledTimes(3));
+    fixture.detectChanges();
+    expect(root.querySelector('.capture-flash')).not.toBe(firstFlash);
+    expect(root.querySelector('.capture-status')?.textContent).toContain('2 fotos enviadas para a fila');
+  } finally {
+    fixture.destroy();
+    canvasContext.mockRestore();
+    toBlob.mockRestore();
+    play.mockRestore();
+    if (mediaDevices) Object.defineProperty(navigator, 'mediaDevices', mediaDevices);
+    else Reflect.deleteProperty(navigator, 'mediaDevices');
+  }
 });

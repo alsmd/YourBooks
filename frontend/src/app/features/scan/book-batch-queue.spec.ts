@@ -75,6 +75,18 @@ describe('Cadastro em lote', () => {
       await vi.waitFor(() => expect(scans).toHaveLength(13));
       expect(recognizeByIsbn).toHaveBeenLastCalledWith(isbn);
       expect(queue.items()[1].status).toBe('recognizing');
+
+      queue.addIsbn(isbn);
+      const discardedId = queue.items()[2].id;
+      queue.clearFinished();
+      expect(queue.counts()).toEqual({ queued: 1, active: 10, saved: 0, failed: 0 });
+      queue.retry(discardedId);
+      expect(queue.counts().queued).toBe(1);
+
+      scans[3].next({ title: 'Livro mantido na fila', categories: [] });
+      await vi.waitFor(() => expect(saveBook).toHaveBeenCalledTimes(2));
+      saves.next({ ...saveBook.mock.calls[1][0], id: 'mantido' });
+      await vi.waitFor(() => expect(queue.counts()).toEqual({ queued: 0, active: 10, saved: 1, failed: 0 }));
     } finally {
       active.set(null);
       TestBed.tick();

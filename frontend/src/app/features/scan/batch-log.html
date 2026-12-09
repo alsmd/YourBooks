@@ -1,12 +1,17 @@
 <section class="surface batch-log" aria-labelledby="batch-heading">
+  @let counts = queue.counts();
   <header class="batch-heading">
     <div>
       <h2 id="batch-heading">Fila de cadastro</h2>
       <p class="muted">Selecione um item para ver o andamento e os dados do livro.</p>
     </div>
+    <button class="btn secondary batch-clear" type="button" (click)="queue.clearFinished()"
+      [disabled]="!counts.saved && !counts.failed" aria-describedby="batch-clear-help">
+      <app-icon name="trash" [size]="16" /> Limpar lista
+    </button>
+    <small id="batch-clear-help" class="muted">Itens na fila e em processamento continuam ativos.</small>
   </header>
 
-  @let counts = queue.counts();
   <dl class="batch-counts" role="status" aria-atomic="true">
     <div><dt>Na fila</dt><dd>{{ counts.queued }}</dd></div>
     <div><dt>Processando</dt><dd>{{ counts.active }}/{{ limit }}</dd></div>

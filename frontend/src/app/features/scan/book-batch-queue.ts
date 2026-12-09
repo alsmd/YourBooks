@@ -82,6 +82,15 @@ export class BookBatchQueue {
     return this.enqueue(files.map(file => ({ source: 'photo', file, label })));
   }
 
+  clearFinished(): void {
+    const batch = this.batch;
+    if (!batch || this.sessions.active() !== batch.owner) return;
+
+    batch.failedInputs.clear();
+    this.entries.update(items => items.filter(item =>
+      item.status !== 'saved' && item.status !== 'failed' && item.status !== 'unconfirmed'));
+  }
+
   retry(id: number): void {
     const batch = this.batch;
     if (!batch || this.sessions.active() !== batch.owner) return;
