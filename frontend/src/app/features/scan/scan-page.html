@@ -58,9 +58,7 @@
       <video #video [hidden]="!cameraActive()" autoplay playsinline muted aria-label="Prévia da câmera"></video>
 
       @if (cameraActive() && queuedCameraPhotos()) {
-        @for (capture of [queuedCameraPhotos()]; track capture) {
-          <span class="capture-flash" aria-hidden="true"></span>
-        }
+        <app-camera-flash [count]="queuedCameraPhotos()" />
       }
 
       @if (!cameraActive()) {

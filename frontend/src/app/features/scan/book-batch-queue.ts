@@ -48,11 +48,13 @@ export class BookBatchQueue {
   private readonly sessions = inject(SessionStore);
   private readonly owner = signal<Session | null>(null);
   private readonly entries = signal<BatchItem[]>([]);
+  private readonly revision = signal(0);
   private batch: BatchSession | null = null;
   private active = 0;
   private nextId = 0;
 
   readonly items = computed(() => this.owner() === this.sessions.user() ? this.entries() : []);
+  readonly libraryRevision = this.revision.asReadonly();
   readonly counts = computed(() => {
     const counts = { queued: 0, active: 0, saved: 0, failed: 0 };
     for (const item of this.items()) {
@@ -97,6 +99,7 @@ export class BookBatchQueue {
 
     this.entries.update(items => items.map(item =>
       item.book?.id === book.id ? { ...item, book, categories } : item));
+    this.revision.update(value => value + 1);
   }
 
   retry(id: number): void {
@@ -196,6 +199,7 @@ export class BookBatchQueue {
       }));
       this.assertSession(batch);
       this.patch(id, { status: 'saved', book: result, categories: [...new Set(categories.map(category => category.name))] });
+      this.revision.update(value => value + 1);
     } catch (error) {
       if (batch.abort.signal.aborted || this.sessions.user() !== batch.owner) return;
 

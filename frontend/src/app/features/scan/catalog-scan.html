@@ -1,0 +1,40 @@
+<dialog #scanner class="scanner" aria-labelledby="catalog-scan-title" (close)="closed.emit()">
+  <video #video class="viewfinder" playsinline muted aria-label="Prévia da câmera"></video>
+  <app-camera-flash [count]="captures()" />
+
+  <header class="scanner-header">
+    <button class="scanner-close" type="button" aria-label="Fechar Scan" (click)="scanner.close()">
+      <app-icon name="x" [size]="22" />
+    </button>
+    <h2 id="catalog-scan-title">Scan</h2>
+    <button class="queue-link" type="button" aria-haspopup="dialog" (click)="drawer.showModal()">
+      Ver fila
+      @let pending = counts().active + counts().queued;
+      @if (pending) { <span class="queue-count" aria-label="Em andamento">{{ pending }}</span> }
+      <app-icon name="chevron-down" [size]="15" />
+    </button>
+  </header>
+
+  @if (opening()) { <p class="camera-message" role="status">Abrindo câmera…</p> }
+  @if (error()) { <p class="camera-message" role="alert">{{ error() }}</p> }
+
+  <footer class="scanner-controls">
+    <p class="capture-feedback" role="status">
+      @let captured = captures();
+      @if (capturing()) { Capturando… }
+      @else if (captured) { {{ captured }} {{ captured === 1 ? 'foto enviada à fila' : 'fotos enviadas à fila' }} }
+    </p>
+    <button class="shutter" type="button" aria-label="Tirar foto e enfileirar" [disabled]="!ready() || capturing()" (click)="takePhoto()">
+      <app-icon [name]="capturing() ? 'loader-circle' : 'camera'" [class.spin]="capturing()" [size]="25" />
+    </button>
+  </footer>
+</dialog>
+
+<dialog #drawer class="queue-drawer" aria-label="Fila de processamento">
+  <div class="drawer-bar">
+    <button class="icon-btn" type="button" aria-label="Fechar fila" (click)="drawer.close()">
+      <app-icon name="x" [size]="21" />
+    </button>
+  </div>
+  <app-batch-log emptyMessage="Tire uma foto para começar." />
+</dialog>

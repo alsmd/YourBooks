@@ -10,6 +10,8 @@ import { Icon } from '../../shared/ui/icon';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { IsbnScanner } from '../../shared/ui/isbn-scanner';
 import { MultiFilter } from '../../shared/ui/multi-filter';
+import { BookBatchQueue } from '../scan/book-batch-queue';
+import { CatalogScan } from '../scan/catalog-scan';
 import { BookCard } from './book-card';
 
 const PAGE_SIZE = 12;
@@ -25,13 +27,16 @@ interface EditorState {
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [BookCard, BookEditor, ConfirmDialog, Feedback, Icon, IsbnScanner, MultiFilter],
+  imports: [BookCard, BookEditor, CatalogScan, ConfirmDialog, Feedback, Icon, IsbnScanner, MultiFilter],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
 export class CatalogPage {
   private readonly api = inject(LibraryApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly batch = inject(BookBatchQueue);
+  private readonly batchRevision = toSignal(toObservable(this.batch.libraryRevision).pipe(debounceTime(250)),
+    { initialValue: this.batch.libraryRevision() });
   private readonly bookRevision = signal(0);
   private readonly catalogRevision = signal(0);
   protected readonly filters = signal<BookFilters>(EMPTY_FILTERS);
@@ -39,21 +44,23 @@ export class CatalogPage {
   private readonly searchTerm = toSignal(toObservable(this.search).pipe(debounceTime(240)), { initialValue: '' });
   protected readonly page = signal(1);
   protected readonly editor = signal<EditorState | null>(null);
+  protected readonly cameraOpen = signal(false);
   protected readonly missingIsbn = signal<string | null>(null);
   protected readonly scanStatus = signal('');
   protected readonly scanError = signal('');
-  protected readonly scannerReady = computed(() => !this.editor() && !this.missingIsbn() && !this.scanStatus());
+  protected readonly scannerReady = computed(() => !this.cameraOpen() && !this.editor() && !this.missingIsbn() && !this.scanStatus());
   protected readonly notice = signal('');
   protected readonly hasFilters = computed(() => Boolean(this.searchTerm().trim()) || Object.values(this.filters()).some(values => values.length));
   private readonly query = computed(() => ({
-    filters: this.filters(), search: this.searchTerm(), page: this.page(), revision: this.bookRevision(),
+    filters: this.filters(), search: this.searchTerm(), page: this.page(), revision: this.bookRevision(), batchRevision: this.batchRevision(),
   }));
 
   protected readonly booksState = toSignal(toObservable(this.query).pipe(
     switchMap(({ filters, search, page }) => load(this.api.books(filters, page, PAGE_SIZE, search), 'Não foi possível carregar os livros.')),
   ), { initialValue: { status: 'loading' } as const });
 
-  private readonly catalogState = toSignal(toObservable(this.catalogRevision).pipe(
+  private readonly catalogQuery = computed(() => this.catalogRevision() + this.batchRevision());
+  private readonly catalogState = toSignal(toObservable(this.catalogQuery).pipe(
     switchMap(() => load(this.api.catalogs(), 'Não foi possível carregar os cadastros dos filtros.')),
   ), { initialValue: { status: 'loading' } as const });
 
@@ -92,6 +99,10 @@ export class CatalogPage {
     this.notice.set('');
     this.scanError.set('');
     this.editor.set({ book });
+  }
+
+  protected openCamera(): void {
+    if (this.scannerReady()) this.cameraOpen.set(true);
   }
 
   protected async lookupIsbn(isbn: string): Promise<void> {

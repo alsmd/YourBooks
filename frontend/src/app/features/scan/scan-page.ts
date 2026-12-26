@@ -11,13 +11,14 @@ import { normalizeIsbn } from '../../shared/ui/isbn-reader';
 import { IsbnScanner } from '../../shared/ui/isbn-scanner';
 import { BatchLog } from './batch-log';
 import { BookBatchQueue } from './book-batch-queue';
+import { CameraFlash } from './camera-flash';
 import { captureFrame, prepareImage } from './scan-image';
 
 type RecognitionSource = 'photo' | 'isbn';
 
 @Component({
   selector: 'app-scan-page',
-  imports: [RouterLink, Icon, BookEditor, IsbnScanner, BatchLog],
+  imports: [RouterLink, Icon, BookEditor, IsbnScanner, BatchLog, CameraFlash],
   templateUrl: './scan-page.html',
   styleUrl: './scan-page.scss',
 })

@@ -22,6 +22,7 @@ const STATUS: Record<BatchStatus, { label: string; icon: string; tone: string; a
 })
 export class BatchLog {
   readonly detailsDisabled = input(false);
+  readonly emptyMessage = input('Bipe um ISBN ou selecione fotos para começar.');
   protected readonly queue = inject(BookBatchQueue);
   protected readonly status = STATUS;
   protected readonly limit = MAX_BATCH_PROCESSING;

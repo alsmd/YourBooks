@@ -7,7 +7,14 @@
         <p class="muted">{{ state.data.totalItems }} {{ state.data.totalItems === 1 ? 'livro' : 'livros' }} {{ hasFilters() ? 'encontrados' : 'no catálogo' }}</p>
       }
     </div>
-    <button class="btn primary" type="button" [disabled]="!!scanStatus()" (click)="open()"><app-icon name="plus" [size]="19" /> Adicionar livro</button>
+    <div class="catalog-actions">
+      <button class="btn secondary" type="button" aria-haspopup="dialog" [disabled]="!!scanStatus()" (click)="openCamera()">
+        <app-icon name="scan-line" [size]="19" /> Scan
+      </button>
+      <button class="btn primary" type="button" [disabled]="!scannerReady()" (click)="open()">
+        <app-icon name="plus" [size]="19" /> Adicionar livro
+      </button>
+    </div>
   </header>
 
   <section class="filters surface" aria-label="Filtros do catálogo">
@@ -67,6 +74,10 @@
     }
   }
 </section>
+
+@if (cameraOpen()) {
+  <app-catalog-scan (closed)="cameraOpen.set(false)" />
+}
 
 @if (missingIsbn(); as isbn) {
   <app-confirm-dialog title="Livro não encontrado" description="Esse ISBN ainda não está no seu catálogo. Gostaria de cadastrar o livro?"

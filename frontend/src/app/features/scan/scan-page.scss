@@ -43,15 +43,6 @@
 .scan-stage.batch-stage .muted { max-width: none; }
 video, .selected-photo { display: block; max-height: min(49vh, 27rem); width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
 video[hidden] { display: none; }
-.capture-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;
-  animation: capture-flash 280ms ease-out; }
-@keyframes capture-flash {
-  from { opacity: .6; }
-  to { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .capture-flash { animation: none; }
-}
 .capture-status { display: inline-flex; align-items: center; gap: .35rem; flex-basis: 100%; color: var(--success); font-size: .85rem; }
 .capture-status:empty { flex-basis: 0; }
 .target { position: relative; display: grid; place-items: center; width: 6.2rem; aspect-ratio: 1 / 1.03; color: var(--primary); margin-bottom: .25rem; }
