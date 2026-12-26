@@ -37,6 +37,7 @@ export class BatchLog {
   protected readonly limit = MAX_BATCH_PROCESSING;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('detailsDialog');
   private readonly selection = signal<number | null>(null);
+  protected readonly failedThumbnails = signal<Record<number, string>>({});
   protected readonly failedCover = signal<string | null>(null);
   protected readonly coverUploading = signal(false);
   protected readonly coverUpdated = signal(false);
@@ -46,6 +47,10 @@ export class BatchLog {
   protected readonly editingBook = signal<Book | null>(null);
   protected readonly notice = signal('');
   readonly dialogOpen = computed(() => this.selection() !== null || this.editingBook() !== null);
+
+  protected thumbnailFailed(id: number, url: string): void {
+    this.failedThumbnails.update(failed => ({ ...failed, [id]: url }));
+  }
 
   protected showDetails(id: number): void {
     if (this.detailsDisabled() || this.dialogOpen()) return;

@@ -25,9 +25,17 @@
     <ol class="batch-items" aria-label="Itens da fila">
       @for (item of latest(); track item.id) {
         @let itemStatus = status[item.status];
+        @let thumbnail = item.book ? item.book.photoUrl : item.uploadedCoverUrl;
         <li class="batch-item">
           <button class="batch-row" type="button" [disabled]="detailsDisabled()" (click)="showDetails(item.id)" aria-haspopup="dialog">
-            <app-icon class="batch-source" [name]="item.source === 'isbn' ? 'scan-line' : 'image-plus'" [size]="18" />
+            <span class="batch-source">
+              @if (thumbnail && failedThumbnails()[item.id] !== thumbnail) {
+                <img class="batch-thumbnail" [src]="thumbnail" alt="" width="36" height="52" loading="lazy"
+                  referrerpolicy="no-referrer" (error)="thumbnailFailed(item.id, thumbnail)">
+              } @else {
+                <app-icon [name]="item.source === 'isbn' ? 'scan-line' : 'image-plus'" [size]="18" />
+              }
+            </span>
             <span class="batch-text">
               <strong>{{ item.book?.title || item.recognition?.title || item.label }}</strong>
               @if (item.book || item.recognition) { <span class="muted">{{ item.label }}</span> }

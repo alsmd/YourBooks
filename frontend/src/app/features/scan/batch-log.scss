@@ -17,7 +17,8 @@
   inline-size: 100%; text-align: start; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
   border-radius: .55rem; padding: .6rem; min-block-size: 3.1rem; }
 .batch-row:hover, .batch-row:focus-visible { border-color: var(--primary); }
-.batch-source { color: var(--primary); }
+.batch-source { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; color: var(--primary); }
+.batch-thumbnail { display: block; object-fit: contain; border-radius: .25rem; background: var(--canvas); }
 .batch-text { min-width: 0; display: grid; gap: .15rem; font-size: .83rem; }
 .batch-text strong, .batch-text span { overflow-wrap: anywhere; }
 .batch-message { font-size: .75rem; }
@@ -51,6 +52,7 @@
 @media (min-width: 620px) {
   .batch-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .batch-row { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .batch-source { grid-row: auto; }
   .batch-row .batch-status { grid-column: 3; white-space: nowrap; }
   .batch-arrow { grid-column: 4; grid-row: auto; }
   .batch-item { flex-direction: row; }

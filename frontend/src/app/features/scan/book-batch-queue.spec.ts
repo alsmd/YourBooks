@@ -163,8 +163,9 @@ describe('Cadastro em lote', () => {
     const recognize = vi.fn(() => of({ title: 'Livro identificado', categories: [], photoUrl: suggestedCover }));
     const firstUpload = new Subject<{ path: string }>();
     const uploadCover = vi.fn(() => of({ path: uploadedPath })).mockReturnValueOnce(firstUpload);
+    const firstSave = new Subject<Book>();
     const saveBook = vi.fn<(book: BookInput) => Observable<Book>>(book => of({ ...book, id: 'livro' }))
-      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400 })));
+      .mockReturnValueOnce(firstSave);
     TestBed.configureTestingModule({ providers: [
       { provide: SessionStore, useValue: { user: active, active } },
       { provide: LibraryApi, useValue: { recognize, uploadCover, saveBook } },
@@ -176,12 +177,15 @@ describe('Cadastro em lote', () => {
 
     await vi.waitFor(() => expect(uploadCover).toHaveBeenCalledExactlyOnceWith(photo));
     expect(queue.items()[0].status).toBe('uploading-cover');
+    expect(queue.items()[0].uploadedCoverUrl).toBeUndefined();
     expect(saveBook).not.toHaveBeenCalled();
     firstUpload.error(new Error('Falha ao enviar a capa'));
     await vi.waitFor(() => expect(queue.items()[0]).toMatchObject({ status: 'failed', message: 'Falha ao enviar a capa' }));
 
     queue.retry(id);
     await vi.waitFor(() => expect(saveBook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ photoUrl: uploadedUrl })));
+    expect(queue.items()[0]).toMatchObject({ status: 'saving', uploadedCoverUrl: uploadedUrl });
+    firstSave.error(new HttpErrorResponse({ status: 400 }));
     await vi.waitFor(() => expect(queue.items()[0].status).toBe('failed'));
     queue.retry(id);
     await vi.waitFor(() => expect(queue.items()[0]).toMatchObject({ status: 'saved', book: { photoUrl: uploadedUrl } }));

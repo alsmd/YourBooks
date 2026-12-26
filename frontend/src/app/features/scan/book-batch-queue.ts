@@ -21,6 +21,7 @@ export interface BatchItem {
   label: string;
   status: BatchStatus;
   recognition?: RecognizedBook;
+  uploadedCoverUrl?: string;
   book?: Book;
   categories?: string[];
   message?: string;
@@ -204,7 +205,7 @@ export class BookBatchQueue {
       }
 
       this.assertSession(batch);
-      this.patch(id, { status: 'saving', recognition: { ...recognition, photoUrl } });
+      this.patch(id, { status: 'saving', recognition: { ...recognition, photoUrl }, uploadedCoverUrl: photo?.uploadedCover });
       const categoryNames = new Map<string, string>();
       for (const suggested of recognition.categories) {
         const name = suggested.trim();

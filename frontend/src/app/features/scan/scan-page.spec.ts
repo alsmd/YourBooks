@@ -182,6 +182,8 @@ it('edita um livro pela fila e permite trocar somente a capa pelos detalhes', as
 
     const [pendingRow, savedRow] = root.querySelectorAll<HTMLButtonElement>('.batch-row');
     const details = root.querySelector<HTMLDialogElement>('dialog.batch-details')!;
+    expect(pendingRow.querySelector('.batch-thumbnail')).toBeNull();
+    expect(savedRow.querySelector('.batch-thumbnail')?.getAttribute('src')).toBe(originalCover);
     pendingRow.click();
     fixture.detectChanges();
     expect(details.querySelector('.details-actions')).toBeNull();
@@ -228,6 +230,10 @@ it('edita um livro pela fila e permite trocar somente a capa pelos detalhes', as
     coverButton.click();
     expect(openPicker).toHaveBeenCalledOnce();
     expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(originalCover);
+    savedRow.querySelector('.batch-thumbnail')!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(savedRow.querySelector('.batch-thumbnail')).toBeNull();
+    expect(savedRow.querySelector('.batch-source app-icon')).not.toBeNull();
 
     const pngSignature = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
     const file = new File([pngSignature], 'capa.png', { type: 'image/png' });
@@ -244,6 +250,7 @@ it('edita um livro pela fila e permite trocar somente a capa pelos detalhes', as
     fixture.detectChanges();
     expect(details.querySelector('.cover-status')?.textContent).toContain('Capa atualizada');
     expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(newCover);
+    expect(savedRow.querySelector('.batch-thumbnail')?.getAttribute('src')).toBe(newCover);
     expect(details.querySelector('.details-categories')?.textContent).toContain('Ficção');
     expect(saveBook).toHaveBeenCalledTimes(2);
 
