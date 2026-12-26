@@ -8,6 +8,7 @@ using YourBooks.Application.Categories;
 using YourBooks.Infrastructure.Gemini;
 using YourBooks.Infrastructure.Persistence;
 using YourBooks.Infrastructure.Security;
+using YourBooks.Infrastructure.Storage;
 
 namespace YourBooks.Infrastructure;
 
@@ -38,6 +39,7 @@ public static class DependencyInjection
         services.AddSingleton<IBookRepository, MongoBookRepository>();
         services.AddSingleton<ICatalogRepository, MongoCatalogRepository>();
         services.AddSingleton<IPasswordService, IdentityPasswordService>();
+        services.AddSingleton<IBookCoverStorage, S3BookCoverStorage>();
 
         var apiKey = configuration["GEMINI_API_KEY"]?.Trim();
         var model = configuration["GEMINI_MODEL"]?.Trim();

@@ -10,9 +10,6 @@ namespace YourBooks.Api.Controllers;
 [Route("api/books")]
 public sealed class BooksController : LibraryController
 {
-    private const int MaxImageBytes = 8 * 1024 * 1024;
-    private const int MaxRequestBytes = MaxImageBytes + 64 * 1024;
-
     [HttpGet]
     [ProducesResponseType<PageResult<BookResult>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PageResult<BookResult>>> List([FromQuery] BookListQuery query,
@@ -59,8 +56,8 @@ public sealed class BooksController : LibraryController
 
     [HttpPost("recognize")]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(MaxRequestBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxImageBytes)]
+    [RequestSizeLimit(BookImageUpload.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = BookImageUpload.MaxImageBytes)]
     [ProducesResponseType<RecognizedBook>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status502BadGateway)]
@@ -68,14 +65,12 @@ public sealed class BooksController : LibraryController
     public async Task<ActionResult<RecognizedBook>> Recognize([FromForm] BookPhotoForm form,
         [FromServices] RecognizeBookHandler handler, CancellationToken cancellationToken)
     {
-        if (form.Image.Length is < 1 or > MaxImageBytes)
-            throw new UseCaseException(Failure.InvalidInput, "Envie uma foto com até 8 MiB.");
+        BookImageUpload.ValidateLength(form.Image.Length);
 
         using var buffer = new MemoryStream((int)form.Image.Length);
         await form.Image.CopyToAsync(buffer, cancellationToken);
         var bytes = buffer.GetBuffer().AsMemory(0, (int)buffer.Length);
-        var contentType = DetectImageType(bytes.Span)
-            ?? throw new UseCaseException(Failure.InvalidInput, "Envie uma imagem JPEG, PNG ou WebP válida.");
+        var contentType = BookImageUpload.DetectContentType(bytes.Span);
 
         return Ok(await handler.HandleAsync(new RecognizeBookModel(contentType, bytes), cancellationToken));
     }
@@ -88,20 +83,6 @@ public sealed class BooksController : LibraryController
     public async Task<ActionResult<RecognizedBook>> RecognizeByIsbn(RecognizeBookByIsbnModel model,
         [FromServices] RecognizeBookByIsbnHandler handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(model, cancellationToken));
-
-    private static string? DetectImageType(ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.StartsWith(new byte[] { 0xff, 0xd8, 0xff }))
-            return "image/jpeg";
-
-        if (bytes.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a }))
-            return "image/png";
-
-        if (bytes.Length >= 12 && bytes.StartsWith("RIFF"u8) && bytes[8..].StartsWith("WEBP"u8))
-            return "image/webp";
-
-        return null;
-    }
 }
 
 public sealed class BookListQuery

@@ -129,8 +129,24 @@
 
         <label class="field">
           URL da capa
-          <input class="control" type="url" formControlName="photoUrl" maxlength="2048" placeholder="https://">
+          <input class="control" type="url" formControlName="photoUrl" maxlength="2048" placeholder="https://" [readOnly]="coverUploading()">
         </label>
+
+        <div class="cover-upload">
+          <input #coverFile type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="uploadCover(coverFile)">
+          <button class="btn secondary" type="button" (click)="coverFile.click()"
+            [disabled]="coverUploading() || confirmingDelete()" aria-describedby="cover-upload-help">
+            <app-icon [name]="coverUploading() ? 'loader-circle' : 'image-plus'" [class.spin]="coverUploading()" [size]="17" />
+            {{ coverUploading() ? 'Enviando foto…' : 'Enviar foto da capa' }}
+          </button>
+          <small id="cover-upload-help" class="muted">JPEG, PNG ou WebP, até 8 MiB.</small>
+          <div role="status">
+            @if (uploadedCover() && uploadedCover() === coverUrl() && !coverUploadError() && !coverUploading()) {
+              <small class="known"><app-icon name="check" [size]="14" /> Capa enviada e URL preenchida.</small>
+            }
+          </div>
+          @if (coverUploadError()) { <p class="message error" role="alert">{{ coverUploadError() }}</p> }
+        </div>
 
         <label class="read-check"><input type="checkbox" formControlName="isRead"> Já li este livro</label>
       </fieldset>
@@ -151,10 +167,10 @@
     <footer class="dialog-actions">
       @if (book() && allowDelete() && !confirmingDelete()) {
         <button type="button" class="icon-btn delete" aria-label="Excluir livro" title="Excluir livro"
-          [disabled]="busy()" (click)="confirmingDelete.set(true)"><app-icon name="trash" /></button>
+          [disabled]="busy() || coverUploading()" (click)="confirmingDelete.set(true)"><app-icon name="trash" /></button>
       }
       <button class="btn ghost" type="button" [disabled]="busy()" (click)="close()">Cancelar</button>
-      <button class="btn primary" type="submit" [disabled]="recognitionLoading() || loading() || busy() || !!loadError() || confirmingDelete()">
+      <button class="btn primary" type="submit" [disabled]="recognitionLoading() || loading() || busy() || coverUploading() || !!loadError() || confirmingDelete()">
         @if (busy()) { <app-icon name="loader-circle" class="spin" [size]="17" /> }
         {{ busy() ? 'Aguarde…' : 'Salvar livro' }}
       </button>

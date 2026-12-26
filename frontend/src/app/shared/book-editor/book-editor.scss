@@ -41,6 +41,7 @@
   width: clamp(4rem, 19vw, 6rem); aspect-ratio: 2 / 3; flex-shrink: 0; border-radius: .35rem; background: var(--surface);
   object-fit: contain;
 }
+.cover-upload { display: grid; justify-items: start; gap: .35rem; }
 .confirm { display: grid; gap: .45rem; }
 .confirm > div { display: flex; flex-wrap: wrap; gap: .4rem; }
 @media (min-width: 650px) {

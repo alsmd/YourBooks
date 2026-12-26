@@ -89,6 +89,12 @@ API_UPSTREAM=http://${{yourbooks-api.RAILWAY_PRIVATE_DOMAIN}}:${{yourbooks-api.P
 
 Gere o domínio público do frontend com a porta de destino `8080`. O navegador acessa o Angular e `/api/*` pelo mesmo domínio. O MongoDB e a API podem ficar na rede privada do Railway.
 
+### Upload de capas
+
+Para habilitar o upload, configure `bucket_access_key` e `bucket_secret_access_key` como variáveis do **backend** com as credenciais de leitura e escrita do bucket. O deploy usa o endpoint `https://t3.storageapi.dev`, a região `auto` e o bucket `adaptable-saddlebag-0158uw`. Para usar outro bucket, defina `BookCovers__BucketName`, `BookCovers__Endpoint` e `BookCovers__Region` no backend. Se o painel do bucket indicar URLs em estilo de caminho, defina `BookCovers__ForcePathStyle=true`.
+
+O editor envia JPEG, PNG ou WebP de até 8 MiB pelo endpoint autenticado `POST /api/book-covers`. A prévia e o catálogo carregam a capa por uma URL do próprio aplicativo. Quem tiver o link da capa pode abri-lo, e as credenciais continuam no backend.
+
 ## Variáveis de ambiente
 
 | Variável | Valor padrão ou uso |
@@ -98,6 +104,7 @@ Gere o domínio público do frontend com a porta de destino `8080`. O navegador 
 | `Mongo__DatabaseName` | `yourbooks` |
 | `PORT` | Porta HTTP da API quando definida. O contêiner usa `8080` por padrão. |
 | `GEMINI_API_KEY` | Chave da API do Google Gemini. Habilita o reconhecimento de fotos. |
+| `bucket_access_key`, `bucket_secret_access_key` | Credenciais de leitura e escrita para o bucket de capas. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite`. Você pode selecionar `gemini-2.5-flash-lite`, o modelo principal do Sorcery, se sua conta tiver acesso. |
 | `Jwt__SigningKey` | Chave Base64 de pelo menos 32 bytes. Obrigatória fora de `Development`. |
 | `Jwt__LifetimeMinutes` | `60` |

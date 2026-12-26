@@ -36,6 +36,12 @@ export class LibraryApi {
     return this.http.delete<void>('/api/books/' + id);
   }
 
+  uploadCover(file: File) {
+    const body = new FormData();
+    body.append('image', file, file.name);
+    return this.http.post<{ path: string }>('/api/book-covers', body);
+  }
+
   recognize(file: File) {
     const body = new FormData();
     body.append('image', file, file.name);

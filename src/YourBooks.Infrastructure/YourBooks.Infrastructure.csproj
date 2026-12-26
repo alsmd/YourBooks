@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../YourBooks.Application/YourBooks.Application.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
     <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
   </ItemGroup>
 </Project>

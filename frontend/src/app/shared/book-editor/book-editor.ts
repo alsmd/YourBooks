@@ -1,11 +1,11 @@
-import { AfterViewInit, Component, computed, ElementRef, inject, input, OnChanges, OnInit, output, signal, type SimpleChanges, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { AfterViewInit, Component, computed, DestroyRef, ElementRef, inject, input, OnChanges, OnInit, output, signal, type SimpleChanges, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { LibraryApi } from '../../core/api/library-api';
 import {
   type Book, type CatalogEntry, type Catalogs, type RecognizedBook, EMPTY_CATALOGS, MAX_BOOK_CATEGORIES,
-  MAX_NAME_LENGTH, optionalText,
+  MAX_IMAGE_BYTES, MAX_NAME_LENGTH, optionalText,
 } from '../../core/api/library.models';
 import { requestMessage } from '../../core/api/request-state';
 import { catalogKey, matchCatalogName } from '../../core/catalog/catalog-match';
@@ -43,6 +43,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
   readonly removed = output<string>();
 
   private readonly api = inject(LibraryApi);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly resolver = inject(CatalogResolver);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   protected readonly catalogs = signal<Catalogs>(EMPTY_CATALOGS);
@@ -51,6 +52,9 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly error = signal('');
+  protected readonly coverUploading = signal(false);
+  protected readonly coverUploadError = signal('');
+  protected readonly uploadedCover = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly confirmingDelete = signal(false);
   protected readonly maxNameLength = MAX_NAME_LENGTH;
@@ -120,8 +124,43 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
     if (this.photoUrl().trim() !== url) return;
 
     const field = this.form.controls.photoUrl;
-    if (field.pristine) field.setValue('');
+    if (field.pristine && this.book()?.photoUrl !== url) field.setValue('');
     else this.failedCover.set(url);
+  }
+
+  protected async uploadCover(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.coverUploading() || this.busy() || this.confirmingDelete()) return;
+
+    this.coverUploadError.set('');
+    if (!file.size || file.size > MAX_IMAGE_BYTES) {
+      this.coverUploadError.set('Selecione uma foto com até 8 MiB.');
+      return;
+    }
+
+    this.coverUploading.set(true);
+    try {
+      const { path } = await firstValueFrom(this.api.uploadCover(file).pipe(takeUntilDestroyed(this.destroyRef)));
+      if (this.destroyRef.destroyed) return;
+
+      const url = new URL(path, window.location.origin).href;
+      const image = new Image();
+      image.referrerPolicy = 'no-referrer';
+      image.src = url;
+      await image.decode().catch(() => { throw new Error('Não foi possível abrir a prévia da foto enviada.'); });
+      if (this.destroyRef.destroyed) return;
+
+      const field = this.form.controls.photoUrl;
+      this.failedCover.set(null);
+      field.markAsDirty();
+      field.setValue(url);
+      this.uploadedCover.set(url);
+    } catch (error) {
+      if (!this.destroyRef.destroyed) this.coverUploadError.set(requestMessage(error, 'Não foi possível enviar a capa.'));
+    } finally {
+      if (!this.destroyRef.destroyed) this.coverUploading.set(false);
+    }
   }
 
   protected async loadContext(): Promise<void> {
@@ -208,7 +247,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
   }
 
   protected async save(): Promise<void> {
-    if (this.recognitionLoading() || this.busy() || this.loading() || this.loadError()) return;
+    if (this.recognitionLoading() || this.busy() || this.coverUploading() || this.loading() || this.loadError()) return;
     const metadata = this.form.getRawValue();
     const title = metadata.title.trim();
     if (this.form.invalid || !title) {
@@ -254,7 +293,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
         author: savedAuthor,
         publisher: savedPublisher,
         description: optionalText(metadata.description),
-        photoUrl: this.coverUrl(),
+        photoUrl: photoUrl === previous?.photoUrl || photoUrl === this.uploadedCover() ? photoUrl : this.coverUrl(),
         isbn,
         isRead: metadata.isRead,
         categoryIds: [...namesById.keys()],
@@ -270,7 +309,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
 
   protected async remove(): Promise<void> {
     const book = this.book();
-    if (!book || !this.allowDelete() || this.busy() || !this.confirmingDelete()) return;
+    if (!book || !this.allowDelete() || this.busy() || this.coverUploading() || !this.confirmingDelete()) return;
 
     this.error.set('');
     this.busy.set(true);
