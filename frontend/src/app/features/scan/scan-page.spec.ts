@@ -218,12 +218,15 @@ it('edita um livro pela fila e permite trocar somente a capa pelos detalhes', as
 
     const coverButton = details.querySelector<HTMLButtonElement>('.cover-button')!;
     const picker = details.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(picker.accept).toBe('image/*');
+    expect(picker.hasAttribute('capture')).toBe(false);
     const openPicker = vi.spyOn(picker, 'click').mockImplementation(() => {});
     coverButton.click();
     expect(openPicker).toHaveBeenCalledOnce();
     expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(originalCover);
 
-    const file = new File(['capa'], 'capa.png', { type: 'image/png' });
+    const pngSignature = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+    const file = new File([pngSignature], 'capa.png', { type: 'image/png' });
     Object.defineProperty(picker, 'files', { value: [file] });
     picker.dispatchEvent(new Event('change'));
     await vi.waitFor(() => expect(updateBookCover).toHaveBeenCalledExactlyOnceWith('livro-do-lote', newCover));

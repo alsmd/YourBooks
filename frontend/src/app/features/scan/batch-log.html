@@ -72,7 +72,7 @@
       }
       @if (item.book; as book) {
         <div class="cover-change">
-          <input #coverFile type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="replaceCover(coverFile, book)">
+          <input #coverFile type="file" accept="image/*" hidden (change)="replaceCover(coverFile, book)">
           <button class="btn secondary cover-button" type="button" [disabled]="coverUploading()" (click)="coverFile.click()">
             @if (cover) {
               <img class="details-cover" [src]="cover" alt="" referrerpolicy="no-referrer" (error)="failedCover.set(cover)">

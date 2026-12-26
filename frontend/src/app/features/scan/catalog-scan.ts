@@ -4,7 +4,7 @@ import { Icon } from '../../shared/ui/icon';
 import { BatchLog } from './batch-log';
 import { BookBatchQueue } from './book-batch-queue';
 import { CameraFlash } from './camera-flash';
-import { captureFrame } from './scan-image';
+import { captureFrame } from '../../shared/media/book-image';
 
 @Component({
   selector: 'app-catalog-scan',

@@ -12,7 +12,7 @@ import { IsbnScanner } from '../../shared/ui/isbn-scanner';
 import { BatchLog } from './batch-log';
 import { BookBatchQueue } from './book-batch-queue';
 import { CameraFlash } from './camera-flash';
-import { captureFrame, prepareImage } from './scan-image';
+import { captureFrame, prepareImage } from '../../shared/media/book-image';
 
 type RecognitionSource = 'photo' | 'isbn';
 

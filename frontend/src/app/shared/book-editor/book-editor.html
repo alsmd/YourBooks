@@ -133,7 +133,7 @@
         </label>
 
         <div class="cover-upload">
-          <input #coverFile type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="uploadCover(coverFile)">
+          <input #coverFile type="file" accept="image/*" hidden (change)="uploadCover(coverFile)">
           <button class="btn secondary" type="button" (click)="coverFile.click()"
             [disabled]="coverUploading() || confirmingDelete()" aria-describedby="cover-upload-help">
             <app-icon [name]="coverUploading() ? 'loader-circle' : 'image-plus'" [class.spin]="coverUploading()" [size]="17" />

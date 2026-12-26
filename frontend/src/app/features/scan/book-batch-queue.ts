@@ -9,7 +9,7 @@ import { SessionStore } from '../../core/auth/session-store';
 import { catalogIdentity } from '../../core/catalog/catalog-match';
 import { CatalogResolver } from '../../core/catalog/catalog-resolver';
 import { normalizeIsbn } from '../../shared/ui/isbn-reader';
-import { prepareImage } from './scan-image';
+import { prepareImage } from '../../shared/media/book-image';
 
 export const MAX_BATCH_PROCESSING = 10;
 
