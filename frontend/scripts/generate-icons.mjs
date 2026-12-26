@@ -6,7 +6,7 @@ const output = new URL('../public/icons/', import.meta.url);
 const icons = JSON.parse(await readFile(fixture, 'utf8'));
 const names = [
   'arrow-left', 'arrow-right', 'book-open', 'bookmark', 'camera', 'check', 'chevron-down',
-  'chevron-left', 'chevron-right', 'circle-exclamation-point', 'image-plus', 'library-big', 'loader-circle',
+  'chevron-left', 'chevron-right', 'circle-exclamation-point', 'eye', 'eye-off', 'image-plus', 'library-big', 'loader-circle',
   'log-out', 'pencil', 'plus', 'rotate-ccw', 'scan-line', 'search', 'settings',
   'sliders-horizontal', 'trash', 'user-round', 'x',
 ];

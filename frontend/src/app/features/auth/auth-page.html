@@ -17,14 +17,23 @@
               <span class="field-error">Informe um e-mail válido.</span>
             }
           </label>
-          <label class="field">
-            Senha
-            <input class="control" type="password" [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-              formControlName="password" placeholder="Pelo menos 8 caracteres" required>
+          <div class="field">
+            <label for="auth-password">Senha</label>
+            <div class="password-field">
+              <input id="auth-password" class="control" [type]="passwordVisible() ? 'text' : 'password'"
+                [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                autocapitalize="none" autocorrect="off" spellcheck="false" formControlName="password"
+                placeholder="Pelo menos 8 caracteres" required>
+              <button class="icon-btn password-toggle" type="button" aria-controls="auth-password"
+                [attr.aria-label]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+                (click)="passwordVisible.set(!passwordVisible())">
+                <app-icon [name]="passwordVisible() ? 'eye-off' : 'eye'" [size]="20" />
+              </button>
+            </div>
             @if (form.controls.password.touched && form.controls.password.invalid) {
               <span class="field-error">Use uma senha de 8 a 128 caracteres.</span>
             }
-          </label>
+          </div>
 
           @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
 

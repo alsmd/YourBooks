@@ -21,6 +21,7 @@ export class AuthPage {
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly passwordVisible = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
@@ -29,6 +30,7 @@ export class AuthPage {
   protected changeMode(): void {
     this.mode.update(mode => mode === 'login' ? 'register' : 'login');
     this.error.set('');
+    this.passwordVisible.set(false);
     this.form.controls.password.reset();
   }
 

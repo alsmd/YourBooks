@@ -6,6 +6,10 @@
 .auth-heading { display: grid; gap: .45rem; margin-bottom: 1.35rem; }
 .auth-heading h1 { font-size: clamp(1.55rem, 4vw, 2.12rem); }
 .auth-form { display: grid; gap: .9rem; }
+.password-field { position: relative; display: grid; }
+.password-field input { padding-inline-end: 3rem; }
+.password-field input::-ms-reveal { display: none; }
+.password-toggle { position: absolute; inset-block: 0; inset-inline-end: 1px; }
 .auth-form .primary { margin-top: .28rem; min-height: 3rem; }
 .auth-switch { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .1rem .3rem;
   border-top: 1px solid var(--border); margin-top: 1.15rem; padding-top: .65rem; font-size: .88rem; }
