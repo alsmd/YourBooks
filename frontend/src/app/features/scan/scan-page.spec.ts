@@ -82,8 +82,12 @@ describe('Digitalização por ISBN', () => {
     const root: HTMLElement = fixture.nativeElement;
     try {
       fixture.detectChanges();
+      expect(root.querySelector('.batch-cover-option')).toBeNull();
       root.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
       fixture.detectChanges();
+      const coverOption = root.querySelector<HTMLInputElement>('.batch-cover-option input')!;
+      expect(coverOption.checked).toBe(false);
+      coverOption.click();
       const isbn = '9780385472579';
       for (const key of isbn) document.dispatchEvent(new KeyboardEvent('keydown', { key }));
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
@@ -96,7 +100,7 @@ describe('Digitalização por ISBN', () => {
       fixture.detectChanges();
 
       expect(addIsbn).toHaveBeenCalledExactlyOnceWith(isbn);
-      expect(addPhotos).toHaveBeenCalledExactlyOnceWith(photos, undefined);
+      expect(addPhotos).toHaveBeenCalledExactlyOnceWith(photos, { usePhotoAsCover: true });
       expect(recognizeByIsbn).not.toHaveBeenCalled();
       expect(root.querySelector('app-book-editor')).toBeNull();
       const clearButton = root.querySelector<HTMLButtonElement>('.batch-clear')!;
@@ -304,7 +308,7 @@ it('confirma cada foto da câmera após enfileirar e mostra o erro se o lote rej
     fixture.detectChanges();
     expect(addPhotos).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ name: 'capa.jpg', type: 'image/jpeg' }),
-    ], 'Foto da câmera');
+    ], { label: 'Foto da câmera', usePhotoAsCover: false });
     expect(root.querySelector('.capture-flash')).toBeNull();
     expect(root.querySelector('.scan-error')?.textContent).toContain('Entre na sua conta');
 

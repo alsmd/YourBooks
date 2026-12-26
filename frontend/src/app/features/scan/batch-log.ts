@@ -13,6 +13,7 @@ const STATUS: Record<BatchStatus, { label: string; icon: string; tone: string; a
   queued: { label: 'Na fila', icon: 'book-open', tone: 'waiting' },
   preparing: { label: 'Preparando foto', icon: 'loader-circle', tone: 'progress', active: true },
   recognizing: { label: 'Identificando livro', icon: 'loader-circle', tone: 'progress', active: true },
+  'uploading-cover': { label: 'Enviando capa', icon: 'loader-circle', tone: 'progress', active: true },
   saving: { label: 'Salvando livro', icon: 'loader-circle', tone: 'progress', active: true },
   saved: { label: 'Adicionado', icon: 'check', tone: 'success' },
   failed: { label: 'Falhou', icon: 'circle-exclamation-point', tone: 'failure' },

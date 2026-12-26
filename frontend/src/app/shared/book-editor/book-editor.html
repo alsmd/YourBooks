@@ -16,11 +16,17 @@
       @let localPhoto = previewUrl();
       @if (remoteCover || localPhoto) {
         <section class="cover-preview" aria-label="Prévia da capa">
-          @if (remoteCover) {
-            <img [src]="remoteCover" alt="Capa do livro" referrerpolicy="no-referrer" (error)="discardUnavailableCover(remoteCover)">
-          } @else {
-            <img [src]="localPhoto" alt="Foto analisada">
-          }
+          <button class="cover-preview-button" type="button" aria-label="Trocar imagem da capa" (click)="coverFile.click()"
+            [disabled]="recognitionLoading() || loading() || busy() || !!loadError() || coverUploading() || confirmingDelete()">
+            @if (remoteCover) {
+              <img [src]="remoteCover" alt="" referrerpolicy="no-referrer" (error)="discardUnavailableCover(remoteCover)">
+            } @else {
+              <img [src]="localPhoto" alt="">
+            }
+            <span class="cover-preview-action">
+              <app-icon [name]="coverUploading() ? 'loader-circle' : 'pencil'" [class.spin]="coverUploading()" [size]="15" />
+            </span>
+          </button>
           <div>
             <strong>{{ remoteCover ? 'Capa do livro' : 'Foto analisada' }}</strong>
             @if (recognition()?.isbn; as isbn) { <p class="muted">ISBN {{ isbn }}</p> }
@@ -133,7 +139,6 @@
         </label>
 
         <div class="cover-upload">
-          <input #coverFile type="file" accept="image/*" hidden (change)="uploadCover(coverFile)">
           <button class="btn secondary" type="button" (click)="coverFile.click()"
             [disabled]="coverUploading() || confirmingDelete()" aria-describedby="cover-upload-help">
             <app-icon [name]="coverUploading() ? 'loader-circle' : 'image-plus'" [class.spin]="coverUploading()" [size]="17" />
@@ -150,6 +155,7 @@
 
         <label class="read-check"><input type="checkbox" formControlName="isRead"> Já li este livro</label>
       </fieldset>
+      <input #coverFile type="file" accept="image/*" hidden (change)="uploadCover(coverFile)">
 
       @if (error()) { <p class="message error" role="alert">{{ error() }}</p> }
 

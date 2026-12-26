@@ -126,10 +126,13 @@ it('fotografa pelo catálogo, exibe a fila compartilhada e atualiza a biblioteca
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
     expect(findBookByIsbn).not.toHaveBeenCalled();
 
+    const coverOption = scanner.querySelector<HTMLInputElement>('.scanner-cover-option input')!;
+    expect(coverOption.checked).toBe(false);
+    coverOption.click();
     shutter.click();
     await vi.waitFor(() => expect(addPhotos).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ type: 'image/jpeg' }),
-    ], 'Foto da câmera'));
+    ], { label: 'Foto da câmera', usePhotoAsCover: true }));
     fixture.detectChanges();
     expect(scanner.querySelector('.capture-flash')).not.toBeNull();
     expect(scanner.querySelector('.capture-feedback')?.textContent).toContain('1 foto enviada à fila');

@@ -19,6 +19,11 @@
   @if (error()) { <p class="camera-message" role="alert">{{ error() }}</p> }
 
   <footer class="scanner-controls">
+    <label class="scanner-cover-option">
+      <input #coverOption type="checkbox" [checked]="usePhotoAsCover()" [disabled]="capturing()"
+        (change)="usePhotoAsCover.set(coverOption.checked)">
+      Usar a foto digitalizada como capa
+    </label>
     <p class="capture-feedback" role="status">
       @let captured = captures();
       @if (capturing()) { Capturando… }

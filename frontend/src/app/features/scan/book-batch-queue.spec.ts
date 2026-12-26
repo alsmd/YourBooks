@@ -153,4 +153,43 @@ describe('Cadastro em lote', () => {
     expect(recognize).toHaveBeenCalledTimes(3);
     expect(saveBook).toHaveBeenCalledTimes(2);
   });
+
+  it('usa a foto enviada como capa só quando marcada e reaproveita a identificação e o upload nos reenvios', async () => {
+    const active = signal<Session | null>(session);
+    const photo = jpegFixture('captura.jpg');
+    const suggestedCover = 'https://example.test/capa-sugerida.jpg';
+    const uploadedPath = '/api/book-covers/capa-do-lote';
+    const uploadedUrl = new URL(uploadedPath, window.location.origin).href;
+    const recognize = vi.fn(() => of({ title: 'Livro identificado', categories: [], photoUrl: suggestedCover }));
+    const firstUpload = new Subject<{ path: string }>();
+    const uploadCover = vi.fn(() => of({ path: uploadedPath })).mockReturnValueOnce(firstUpload);
+    const saveBook = vi.fn<(book: BookInput) => Observable<Book>>(book => of({ ...book, id: 'livro' }))
+      .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400 })));
+    TestBed.configureTestingModule({ providers: [
+      { provide: SessionStore, useValue: { user: active, active } },
+      { provide: LibraryApi, useValue: { recognize, uploadCover, saveBook } },
+      { provide: CatalogResolver, useValue: {} },
+    ] });
+    const queue = TestBed.inject(BookBatchQueue);
+    queue.addPhotos([photo], { usePhotoAsCover: true });
+    const id = queue.items()[0].id;
+
+    await vi.waitFor(() => expect(uploadCover).toHaveBeenCalledExactlyOnceWith(photo));
+    expect(queue.items()[0].status).toBe('uploading-cover');
+    expect(saveBook).not.toHaveBeenCalled();
+    firstUpload.error(new Error('Falha ao enviar a capa'));
+    await vi.waitFor(() => expect(queue.items()[0]).toMatchObject({ status: 'failed', message: 'Falha ao enviar a capa' }));
+
+    queue.retry(id);
+    await vi.waitFor(() => expect(saveBook).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ photoUrl: uploadedUrl })));
+    await vi.waitFor(() => expect(queue.items()[0].status).toBe('failed'));
+    queue.retry(id);
+    await vi.waitFor(() => expect(queue.items()[0]).toMatchObject({ status: 'saved', book: { photoUrl: uploadedUrl } }));
+    expect(uploadCover).toHaveBeenCalledTimes(2);
+    expect(recognize).toHaveBeenCalledOnce();
+
+    queue.addPhotos([photo]);
+    await vi.waitFor(() => expect(queue.items()[1]).toMatchObject({ status: 'saved', book: { photoUrl: suggestedCover } }));
+    expect(uploadCover).toHaveBeenCalledTimes(2);
+  });
 });

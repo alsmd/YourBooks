@@ -23,6 +23,7 @@ export class CatalogScan implements OnInit, AfterViewInit, OnDestroy {
   protected readonly ready = signal(false);
   protected readonly capturing = signal(false);
   protected readonly captures = signal(0);
+  protected readonly usePhotoAsCover = signal(false);
   protected readonly error = signal('');
   private stream: MediaStream | null = null;
 
@@ -66,7 +67,7 @@ export class CatalogScan implements OnInit, AfterViewInit, OnDestroy {
     try {
       const photo = await captureFrame(this.video().nativeElement);
       if (this.destroyRef.destroyed || !this.scanner().nativeElement.open) return;
-      if (!this.queue.addPhotos([photo], 'Foto da câmera')) {
+      if (!this.queue.addPhotos([photo], { label: 'Foto da câmera', usePhotoAsCover: this.usePhotoAsCover() })) {
         throw new Error('Entre na sua conta para adicionar fotos à fila.');
       }
       this.captures.update(count => count + 1);

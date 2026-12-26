@@ -13,7 +13,7 @@ import { prepareImage } from '../../shared/media/book-image';
 
 export const MAX_BATCH_PROCESSING = 10;
 
-export type BatchStatus = 'queued' | 'preparing' | 'recognizing' | 'saving' | 'saved' | 'failed' | 'unconfirmed';
+export type BatchStatus = 'queued' | 'preparing' | 'recognizing' | 'uploading-cover' | 'saving' | 'saved' | 'failed' | 'unconfirmed';
 
 export interface BatchItem {
   id: number;
@@ -26,7 +26,17 @@ export interface BatchItem {
   message?: string;
 }
 
-type BatchInput = { source: 'isbn'; isbn: string } | { source: 'photo'; file: File; label?: string };
+interface BatchPhotoOptions {
+  label?: string;
+  usePhotoAsCover?: boolean;
+}
+
+type BatchInput = { source: 'isbn'; isbn: string } | (BatchPhotoOptions & {
+  source: 'photo';
+  file: File;
+  recognition?: RecognizedBook;
+  uploadedCover?: string;
+});
 
 interface BatchWork {
   id: number;
@@ -80,8 +90,8 @@ export class BookBatchQueue {
     return this.enqueue([{ source: 'isbn', isbn }]);
   }
 
-  addPhotos(files: File[], label?: string): boolean {
-    return this.enqueue(files.map(file => ({ source: 'photo', file, label })));
+  addPhotos(files: File[], options: BatchPhotoOptions = {}): boolean {
+    return this.enqueue(files.map(file => ({ source: 'photo', file, ...options })));
   }
 
   clearFinished(): void {
@@ -171,17 +181,30 @@ export class BookBatchQueue {
   private async process(batch: BatchSession, { id, input }: BatchWork): Promise<void> {
     let saving = false;
     try {
-      this.patch(id, { status: input.source === 'photo' ? 'preparing' : 'recognizing' });
-      const file = input.source === 'photo' ? await prepareImage(input.file) : null;
+      const photo = input.source === 'photo' ? input : null;
+      this.patch(id, { status: photo ? 'preparing' : 'recognizing' });
+      const file = photo ? await prepareImage(photo.file) : null;
       this.assertSession(batch);
       this.patch(id, { status: 'recognizing' });
-      const recognition = await this.request(batch, input.source === 'isbn'
+      const recognition = photo?.recognition ?? await this.request(batch, input.source === 'isbn'
         ? this.api.recognizeByIsbn(input.isbn) : this.api.recognize(file!));
       const title = recognition.title.trim();
       if (!title) throw new Error('A busca não retornou um título para cadastrar.');
 
       this.assertSession(batch);
-      this.patch(id, { status: 'saving', recognition });
+      let photoUrl = recognition.photoUrl ?? null;
+      if (photo?.usePhotoAsCover && file) {
+        photo.recognition = recognition;
+        if (!photo.uploadedCover) {
+          this.patch(id, { status: 'uploading-cover', recognition: { ...recognition, photoUrl: null } });
+          const { path } = await this.request(batch, this.api.uploadCover(file));
+          photo.uploadedCover = new URL(path, window.location.origin).href;
+        }
+        photoUrl = photo.uploadedCover;
+      }
+
+      this.assertSession(batch);
+      this.patch(id, { status: 'saving', recognition: { ...recognition, photoUrl } });
       const categoryNames = new Map<string, string>();
       for (const suggested of recognition.categories) {
         const name = suggested.trim();
@@ -198,7 +221,7 @@ export class BookBatchQueue {
       this.assertSession(batch);
       saving = true;
       const result = await this.request(batch, this.api.saveBook({
-        title, author, publisher, description: recognition.description ?? null, photoUrl: recognition.photoUrl ?? null,
+        title, author, publisher, description: recognition.description ?? null, photoUrl,
         isbn: input.source === 'isbn' ? input.isbn : normalizeIsbn(recognition.isbn ?? ''),
         isRead: false, categoryIds: [...new Set(categories.map(category => category.id))],
       }));

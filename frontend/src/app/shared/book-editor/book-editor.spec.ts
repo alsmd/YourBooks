@@ -126,12 +126,18 @@ it.each(['sucesso', 'prévia indisponível'])('trata o upload de capa no editor 
     const picker = editor.querySelector<HTMLInputElement>('input[type="file"]')!;
     expect(picker.accept).toBe('image/*');
     expect(picker.hasAttribute('capture')).toBe(false);
+    const openPicker = vi.spyOn(picker, 'click').mockImplementation(() => {});
+    const previewButton = editor.querySelector<HTMLButtonElement>('.cover-preview button')!;
+    const uploadButton = editor.querySelector<HTMLButtonElement>('.cover-upload button')!;
+    (scenario === 'sucesso' ? previewButton : uploadButton).click();
+    expect(openPicker).toHaveBeenCalledOnce();
     const pngSignature = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
     const file = new File([pngSignature], 'capa.png', { type: 'image/png' });
     Object.defineProperty(picker, 'files', { value: [file] });
     picker.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(save.disabled).toBe(true);
+    expect(previewButton.disabled).toBe(true);
     await vi.waitFor(() => expect(uploadCover).toHaveBeenCalledExactlyOnceWith(file));
 
     upload.next({ path });

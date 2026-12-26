@@ -63,6 +63,9 @@
   padding: 1rem .75rem max(1rem, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #080f19e8);
 }
+.scanner-cover-option { display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .75rem; min-block-size: 2.3rem;
+  border-radius: 1rem; background: #101822e0; color: #fff; font-size: .86rem; font-weight: 700; }
+.scanner-cover-option input { accent-color: #dceeff; }
 .capture-feedback { min-block-size: 1.3rem; font-size: .86rem; font-weight: 700; }
 .shutter {
   display: grid;

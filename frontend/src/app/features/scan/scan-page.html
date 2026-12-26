@@ -20,6 +20,13 @@
       [attr.aria-checked]="batchMode()" [disabled]="busy() || editorOpen()" (click)="toggleBatch()">
       <span class="toggle-track" aria-hidden="true"></span><span>{{ batchMode() ? 'Ativado' : 'Desativado' }}</span>
     </button>
+    @if (batchMode()) {
+      <label class="batch-cover-option">
+        <input #coverOption type="checkbox" [checked]="usePhotoAsCover()" [disabled]="imageLoading()"
+          (change)="usePhotoAsCover.set(coverOption.checked)">
+        Usar a foto digitalizada como capa
+      </label>
+    }
     @if (queue.items().length) {
       @let counts = queue.counts();
       <a class="batch-jump" href="#batch-heading">

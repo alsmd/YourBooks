@@ -12,6 +12,8 @@
   color: var(--ink); border: 0; background: transparent; font: inherit; font-size: .83rem; font-weight: 750;
   min-height: 2.35rem; padding: .15rem .35rem .15rem 0; cursor: pointer; }
 .batch-toggle:disabled { opacity: .6; cursor: default; }
+.batch-cover-option { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; min-height: 2.2rem; font-size: .88rem; }
+.batch-cover-option input { accent-color: var(--primary); }
 .batch-jump { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .5rem;
   padding: .45rem .55rem; border-radius: .5rem; background: var(--canvas); color: var(--primary); font-size: .8rem;
   text-decoration: none; }

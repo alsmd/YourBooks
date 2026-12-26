@@ -37,8 +37,12 @@
 .cover-preview {
   display: flex; align-items: center; gap: .9rem; padding: .7rem; background: var(--canvas); border-radius: .7rem;
 }
+.cover-preview-button { position: relative; flex: none; display: grid; padding: 0; border: 0; border-radius: .35rem; background: transparent; }
+.cover-preview-action { position: absolute; inset: auto .22rem .22rem auto; display: grid; place-items: center;
+  padding: .28rem; border-radius: .35rem; color: var(--primary); background: var(--surface); box-shadow: 0 1px 4px #0003; }
+.cover-preview-button:hover:enabled .cover-preview-action { background: var(--sky); }
 .cover-preview img {
-  width: clamp(4rem, 19vw, 6rem); aspect-ratio: 2 / 3; flex-shrink: 0; border-radius: .35rem; background: var(--surface);
+  width: clamp(4rem, 19vw, 6rem); aspect-ratio: 2 / 3; border-radius: .35rem; background: var(--surface);
   object-fit: contain;
 }
 .cover-upload { display: grid; justify-items: start; gap: .35rem; }

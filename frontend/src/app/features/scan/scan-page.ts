@@ -45,6 +45,7 @@ export class ScanPage implements OnDestroy {
   protected readonly editorOpen = signal(false);
   protected readonly dialogOpen = computed(() => this.editorOpen() || !!this.batchLog()?.dialogOpen());
   protected readonly batchMode = signal(false);
+  protected readonly usePhotoAsCover = signal(false);
   protected readonly error = signal('');
 
   protected async startCamera(): Promise<void> {
@@ -140,7 +141,7 @@ export class ScanPage implements OnDestroy {
   }
 
   private enqueuePhotos(files: File[], label?: string): boolean {
-    const added = this.queue.addPhotos(files, label);
+    const added = this.queue.addPhotos(files, { label, usePhotoAsCover: this.usePhotoAsCover() });
     this.error.set(added ? '' : 'Entre na sua conta para usar o cadastro em lote.');
     return added;
   }
