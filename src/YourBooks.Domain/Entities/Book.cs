@@ -27,13 +27,7 @@ public sealed class Book
         if (description?.Length > MaxDescriptionLength)
             throw new DomainRuleException($"A descrição deve ter até {MaxDescriptionLength} caracteres.");
 
-        photoUrl = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
-        if (photoUrl is not null && (photoUrl.Length > MaxPhotoUrlLength ||
-            !Uri.TryCreate(photoUrl, UriKind.Absolute, out var uri) ||
-            uri.Scheme is not ("http" or "https") || string.IsNullOrEmpty(uri.Host)))
-        {
-            throw new DomainRuleException("Informe uma URL HTTP ou HTTPS válida para a foto.");
-        }
+        photoUrl = NormalizePhotoUrl(photoUrl);
 
         var ids = categoryIds.Distinct().ToArray();
         if (ids.Length > MaxCategories)
@@ -50,5 +44,18 @@ public sealed class Book
         Isbn = string.IsNullOrWhiteSpace(isbn) ? null : BookIsbn.Normalize(isbn)
             ?? throw new DomainRuleException("Informe um ISBN-10 ou ISBN-13 válido.");
         CategoryIds = Array.AsReadOnly(ids);
+    }
+
+    public static string? NormalizePhotoUrl(string? photoUrl)
+    {
+        var value = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
+        if (value is not null && (value.Length > MaxPhotoUrlLength ||
+            !Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("http" or "https") || string.IsNullOrEmpty(uri.Host)))
+        {
+            throw new DomainRuleException("Informe uma URL HTTP ou HTTPS válida para a foto.");
+        }
+
+        return value;
     }
 }

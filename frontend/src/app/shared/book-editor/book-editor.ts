@@ -5,13 +5,14 @@ import { firstValueFrom } from 'rxjs';
 import { LibraryApi } from '../../core/api/library-api';
 import {
   type Book, type CatalogEntry, type Catalogs, type RecognizedBook, EMPTY_CATALOGS, MAX_BOOK_CATEGORIES,
-  MAX_IMAGE_BYTES, MAX_NAME_LENGTH, optionalText,
+  MAX_NAME_LENGTH, optionalText,
 } from '../../core/api/library.models';
 import { requestMessage } from '../../core/api/request-state';
 import { catalogKey, matchCatalogName } from '../../core/catalog/catalog-match';
 import { CatalogResolver } from '../../core/catalog/catalog-resolver';
 import { Icon } from '../ui/icon';
 import { MAX_ISBN_INPUT_LENGTH, normalizeIsbn } from '../ui/isbn-reader';
+import { BookCoverUpload } from './book-cover-upload';
 
 interface CategoryChoice {
   id?: string;
@@ -43,6 +44,7 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
   readonly removed = output<string>();
 
   private readonly api = inject(LibraryApi);
+  private readonly covers = inject(BookCoverUpload);
   private readonly destroyRef = inject(DestroyRef);
   private readonly resolver = inject(CatalogResolver);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -134,21 +136,9 @@ export class BookEditor implements OnChanges, OnInit, AfterViewInit {
     if (!file || this.coverUploading() || this.busy() || this.confirmingDelete()) return;
 
     this.coverUploadError.set('');
-    if (!file.size || file.size > MAX_IMAGE_BYTES) {
-      this.coverUploadError.set('Selecione uma foto com até 8 MiB.');
-      return;
-    }
-
     this.coverUploading.set(true);
     try {
-      const { path } = await firstValueFrom(this.api.uploadCover(file).pipe(takeUntilDestroyed(this.destroyRef)));
-      if (this.destroyRef.destroyed) return;
-
-      const url = new URL(path, window.location.origin).href;
-      const image = new Image();
-      image.referrerPolicy = 'no-referrer';
-      image.src = url;
-      await image.decode().catch(() => { throw new Error('Não foi possível abrir a prévia da foto enviada.'); });
+      const url = await firstValueFrom(this.covers.upload(file).pipe(takeUntilDestroyed(this.destroyRef)));
       if (this.destroyRef.destroyed) return;
 
       const field = this.form.controls.photoUrl;

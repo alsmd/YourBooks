@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER, of, type Observable } from 'rxjs';
+import { NEVER, of, Subject, throwError, type Observable } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryApi } from '../../core/api/library-api';
 import { EMPTY_CATALOGS, type BookInput, type RecognizedBook, type Session } from '../../core/api/library.models';
@@ -132,12 +132,20 @@ describe('Digitalização por ISBN', () => {
   });
 });
 
-it('edita um livro já adicionado pelo modal da fila e atualiza seus detalhes', async () => {
+it('edita um livro pela fila e permite trocar somente a capa pelos detalhes', async () => {
   const isbn = '9780385472579';
   const active = signal<Session | null>({ userId: 'leitor', email: 'leitor@example.test', token: 'teste', expiresAt: '2099-01-01' });
   const category = { id: 'ficcao', name: 'Ficção' };
+  const originalCover = 'https://example.test/capa-original.jpg';
+  const coverPath = '/api/book-covers/7439fe18000c4d52835237edc101570a';
+  const newCover = new URL(coverPath, window.location.origin).href;
+  const uploadCover = vi.fn(() => of({ path: coverPath }));
+  const updateCover = new Subject<void>();
+  const updateBookCover = vi.fn(() => updateCover);
+  const originalDecode = HTMLImageElement.prototype.decode;
+  HTMLImageElement.prototype.decode = vi.fn().mockResolvedValue(undefined);
   const recognizeByIsbn = vi.fn<() => Observable<RecognizedBook>>()
-    .mockReturnValueOnce(of({ title: 'Livro do lote', categories: [] }))
+    .mockReturnValueOnce(of({ title: 'Livro do lote', categories: [], photoUrl: originalCover }))
     .mockReturnValue(NEVER);
   const saveBook = vi.fn((book: BookInput, id?: string) => of({ ...book, id: id ?? 'livro-do-lote' }));
   const { showModal, close } = HTMLDialogElement.prototype;
@@ -153,7 +161,9 @@ it('edita um livro já adicionado pelo modal da fila e atualiza seus detalhes', 
     providers: [
       provideRouter([]),
       { provide: SessionStore, useValue: { user: active, active } },
-      { provide: LibraryApi, useValue: { recognizeByIsbn, saveBook, catalogs: () => of({ ...EMPTY_CATALOGS, categories: [category] }) } },
+      { provide: LibraryApi, useValue: {
+        recognizeByIsbn, saveBook, uploadCover, updateBookCover, catalogs: () => of({ ...EMPTY_CATALOGS, categories: [category] }),
+      } },
       { provide: CatalogResolver, useValue: {} },
     ],
   });
@@ -205,12 +215,46 @@ it('edita um livro já adicionado pelo modal da fila e atualiza seus detalhes', 
     fixture.detectChanges();
     expect(details.querySelector('h2')?.textContent).toBe('Título corrigido');
     expect(details.querySelector('.details-categories')?.textContent).toContain('Ficção');
+
+    const coverButton = details.querySelector<HTMLButtonElement>('.cover-button')!;
+    const picker = details.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const openPicker = vi.spyOn(picker, 'click').mockImplementation(() => {});
+    coverButton.click();
+    expect(openPicker).toHaveBeenCalledOnce();
+    expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(originalCover);
+
+    const file = new File(['capa'], 'capa.png', { type: 'image/png' });
+    Object.defineProperty(picker, 'files', { value: [file] });
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(updateBookCover).toHaveBeenCalledExactlyOnceWith('livro-do-lote', newCover));
+    fixture.detectChanges();
+    expect(uploadCover).toHaveBeenCalledExactlyOnceWith(file);
+    expect(details.querySelector('.cover-status')?.textContent).toContain('Enviando capa');
+    expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(originalCover);
+
+    updateCover.next();
+    await vi.waitFor(() => expect(queue.items()[0].book?.photoUrl).toBe(newCover));
+    fixture.detectChanges();
+    expect(details.querySelector('.cover-status')?.textContent).toContain('Capa atualizada');
+    expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(newCover);
+    expect(details.querySelector('.details-categories')?.textContent).toContain('Ficção');
+    expect(saveBook).toHaveBeenCalledTimes(2);
+
+    uploadCover.mockReturnValueOnce(throwError(() => new Error('Falha no upload')));
+    picker.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(details.querySelector('.cover-change [role="alert"]')?.textContent).toContain('Falha no upload');
+    });
+    expect(coverButton.querySelector('img')?.getAttribute('src')).toBe(newCover);
+    expect(updateBookCover).toHaveBeenCalledOnce();
   } finally {
     active.set(null);
     TestBed.tick();
     fixture.destroy();
     HTMLDialogElement.prototype.showModal = showModal;
     HTMLDialogElement.prototype.close = close;
+    HTMLImageElement.prototype.decode = originalDecode;
   }
 });
 

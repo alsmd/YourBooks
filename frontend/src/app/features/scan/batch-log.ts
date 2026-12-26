@@ -1,5 +1,10 @@
-import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, map, switchMap } from 'rxjs';
+import { LibraryApi } from '../../core/api/library-api';
 import type { Book } from '../../core/api/library.models';
+import { requestMessage } from '../../core/api/request-state';
+import { BookCoverUpload } from '../../shared/book-editor/book-cover-upload';
 import { BookEditor, type BookEditorSave } from '../../shared/book-editor/book-editor';
 import { Icon } from '../../shared/ui/icon';
 import { BookBatchQueue, MAX_BATCH_PROCESSING, type BatchStatus } from './book-batch-queue';
@@ -24,11 +29,17 @@ export class BatchLog {
   readonly detailsDisabled = input(false);
   readonly emptyMessage = input('Bipe um ISBN ou selecione fotos para começar.');
   protected readonly queue = inject(BookBatchQueue);
+  private readonly covers = inject(BookCoverUpload);
+  private readonly api = inject(LibraryApi);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly status = STATUS;
   protected readonly limit = MAX_BATCH_PROCESSING;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('detailsDialog');
   private readonly selection = signal<number | null>(null);
   protected readonly failedCover = signal<string | null>(null);
+  protected readonly coverUploading = signal(false);
+  protected readonly coverUpdated = signal(false);
+  protected readonly coverError = signal('');
   protected readonly latest = computed(() => [...this.queue.items()].reverse());
   protected readonly selected = computed(() => this.queue.items().find(item => item.id === this.selection()));
   protected readonly editingBook = signal<Book | null>(null);
@@ -39,17 +50,49 @@ export class BatchLog {
     if (this.detailsDisabled() || this.dialogOpen()) return;
     this.notice.set('');
     this.failedCover.set(null);
+    this.coverUpdated.set(false);
+    this.coverError.set('');
     this.selection.set(id);
     this.dialog().nativeElement.showModal();
   }
 
   protected closeDetails(): void {
-    this.dialog().nativeElement.close();
+    if (!this.coverUploading()) this.dialog().nativeElement.close();
+  }
+
+  protected cancelDetails(event: Event): void {
+    if (this.coverUploading()) event.preventDefault();
   }
 
   protected clearSelection(): void { this.selection.set(null); }
 
+  protected async replaceCover(input: HTMLInputElement, book: Book): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.coverUploading()) return;
+
+    this.coverError.set('');
+    this.coverUpdated.set(false);
+    this.coverUploading.set(true);
+    try {
+      const photoUrl = await firstValueFrom(this.covers.upload(file).pipe(
+        switchMap(url => this.api.updateBookCover(book.id, url).pipe(map(() => url))),
+        takeUntilDestroyed(this.destroyRef),
+      ));
+      if (this.destroyRef.destroyed) return;
+
+      this.failedCover.set(null);
+      this.queue.updateSavedCover(book.id, photoUrl);
+      this.coverUpdated.set(true);
+    } catch (error) {
+      if (!this.destroyRef.destroyed) this.coverError.set(requestMessage(error, 'Não foi possível atualizar a capa.'));
+    } finally {
+      if (!this.destroyRef.destroyed) this.coverUploading.set(false);
+    }
+  }
+
   protected editBook(book: Book): void {
+    if (this.coverUploading()) return;
     this.editingBook.set(book);
     this.closeDetails();
   }

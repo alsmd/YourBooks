@@ -52,14 +52,15 @@
   }
 </section>
 
-<dialog #detailsDialog class="batch-details" aria-labelledby="batch-details-title" (close)="clearSelection()">
+<dialog #detailsDialog class="batch-details" aria-labelledby="batch-details-title" (close)="clearSelection()" (cancel)="cancelDetails($event)">
   @if (selected(); as item) {
     @let itemStatus = status[item.status];
     @let data = item.book ?? item.recognition;
     @let isbn = item.book ? item.book.isbn : data?.isbn ?? (item.source === 'isbn' ? item.label : null);
+    @let cover = data?.photoUrl === failedCover() ? null : data?.photoUrl;
     <header class="details-head">
       <h2 id="batch-details-title">{{ data?.title || 'Detalhes do item' }}</h2>
-      <button class="icon-btn" type="button" aria-label="Fechar detalhes" (click)="closeDetails()"><app-icon name="x" /></button>
+      <button class="icon-btn" type="button" aria-label="Fechar detalhes" [disabled]="coverUploading()" (click)="closeDetails()"><app-icon name="x" /></button>
     </header>
     <div class="details-content">
       <span class="batch-status" role="status" [attr.data-tone]="itemStatus.tone">
@@ -69,10 +70,28 @@
       @if (itemStatus.active || item.status === 'queued') {
         <p class="muted">Os dados aparecem aqui conforme o livro é identificado.</p>
       }
-      @if (data?.photoUrl; as url) {
-        @if (failedCover() !== url) {
-          <img class="details-cover" [src]="url" alt="Capa do livro" referrerpolicy="no-referrer" (error)="failedCover.set(url)">
-        }
+      @if (item.book; as book) {
+        <div class="cover-change">
+          <input #coverFile type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="replaceCover(coverFile, book)">
+          <button class="btn secondary cover-button" type="button" [disabled]="coverUploading()" (click)="coverFile.click()">
+            @if (cover) {
+              <img class="details-cover" [src]="cover" alt="" referrerpolicy="no-referrer" (error)="failedCover.set(cover)">
+            } @else {
+              <span class="cover-placeholder"><app-icon name="book-open" [size]="29" /></span>
+            }
+            <span>{{ cover ? 'Trocar capa' : 'Adicionar capa' }}</span>
+          </button>
+          <div class="cover-status" role="status">
+            @if (coverUploading()) {
+              <span class="batch-status" data-tone="progress"><app-icon name="loader-circle" class="spin" [size]="17" /> Enviando capa…</span>
+            } @else if (coverUpdated()) {
+              <span class="batch-status" data-tone="success"><app-icon name="check" [size]="17" /> Capa atualizada!</span>
+            }
+          </div>
+          @if (coverError()) { <p class="message error" role="alert">{{ coverError() }}</p> }
+        </div>
+      } @else if (cover) {
+        <img class="details-cover" [src]="cover" alt="Capa do livro" referrerpolicy="no-referrer" (error)="failedCover.set(cover)">
       }
       <dl class="details-data">
         @if (item.source === 'photo') { <div><dt>Arquivo</dt><dd>{{ item.label }}</dd></div> }
@@ -92,7 +111,7 @@
     </div>
     @if (item.book; as book) {
       <footer class="details-actions">
-        <button class="btn primary" type="button" (click)="editBook(book)">
+        <button class="btn primary" type="button" [disabled]="coverUploading()" (click)="editBook(book)">
           <app-icon name="pencil" [size]="17" /> Editar livro
         </button>
       </footer>

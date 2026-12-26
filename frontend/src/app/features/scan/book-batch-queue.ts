@@ -93,13 +93,18 @@ export class BookBatchQueue {
       item.status !== 'saved' && item.status !== 'failed' && item.status !== 'unconfirmed'));
   }
 
-  updateSavedBook(book: Book, categories: string[]): void {
+  updateSavedBook(book: Book, categories?: string[]): void {
     const batch = this.batch;
     if (!batch || this.sessions.active() !== batch.owner) return;
 
     this.entries.update(items => items.map(item =>
-      item.book?.id === book.id ? { ...item, book, categories } : item));
+      item.book?.id === book.id ? { ...item, book, categories: categories ?? item.categories } : item));
     this.revision.update(value => value + 1);
+  }
+
+  updateSavedCover(id: string, photoUrl: string): void {
+    const item = this.items().find(entry => entry.book?.id === id);
+    if (item?.book) this.updateSavedBook({ ...item.book, photoUrl });
   }
 
   retry(id: number): void {

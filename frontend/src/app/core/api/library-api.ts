@@ -42,6 +42,10 @@ export class LibraryApi {
     return this.http.post<{ path: string }>('/api/book-covers', body);
   }
 
+  updateBookCover(id: string, photoUrl: string) {
+    return this.http.patch<void>('/api/books/' + encodeURIComponent(id) + '/cover', { photoUrl });
+  }
+
   recognize(file: File) {
     const body = new FormData();
     body.append('image', file, file.name);

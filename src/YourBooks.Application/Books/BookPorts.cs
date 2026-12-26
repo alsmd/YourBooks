@@ -10,6 +10,7 @@ public interface IBookRepository
     Task<Book?> FindAsync(Guid ownerId, Guid id, CancellationToken cancellationToken);
     Task AddAsync(Book book, CancellationToken cancellationToken);
     Task<bool> UpdateAsync(Book book, CancellationToken cancellationToken);
+    Task<bool> UpdateCoverAsync(Guid ownerId, Guid id, string photoUrl, CancellationToken cancellationToken);
     Task<bool> DeleteAsync(Guid ownerId, Guid id, CancellationToken cancellationToken);
 }
 

@@ -39,6 +39,7 @@ services.AddScoped<CreateBookHandler>();
 services.AddScoped<GetBookHandler>();
 services.AddScoped<ListBooksHandler>();
 services.AddScoped<UpdateBookHandler>();
+services.AddScoped<UpdateBookCoverHandler>();
 services.AddScoped<DeleteBookHandler>();
 services.AddScoped<RecognizeBookHandler>();
 services.AddScoped<RecognizeBookByIsbnHandler>();

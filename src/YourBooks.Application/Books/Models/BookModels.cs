@@ -22,6 +22,8 @@ public sealed record GetBookModel(Guid OwnerId, Guid Id);
 public sealed record ListBooksModel(Guid OwnerId, IReadOnlyCollection<string> Authors, IReadOnlyCollection<string> Publishers,
     IReadOnlyCollection<string> Categories, PageRequest Pagination, string? Search = null, string? Isbn = null);
 public sealed record UpdateBookModel(Guid OwnerId, Guid Id, BookInput Input);
+public sealed record UpdateBookCoverInput([Required, StringLength(Book.MaxPhotoUrlLength)] string PhotoUrl);
+public sealed record UpdateBookCoverModel(Guid OwnerId, Guid Id, string PhotoUrl);
 public sealed record DeleteBookModel(Guid OwnerId, Guid Id);
 public sealed record RecognizeBookModel(string ContentType, ReadOnlyMemory<byte> Image);
 public sealed record RecognizeBookByIsbnModel([Required, StringLength(BookIsbn.MaxInputLength)] string Isbn);

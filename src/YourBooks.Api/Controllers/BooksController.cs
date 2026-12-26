@@ -44,6 +44,17 @@ public sealed class BooksController : LibraryController
         [FromServices] UpdateBookHandler handler, CancellationToken cancellationToken) =>
         Ok(await handler.HandleAsync(new UpdateBookModel(OwnerId, id, input), cancellationToken));
 
+    [HttpPatch("{id:guid}/cover")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateCover(Guid id, UpdateBookCoverInput input,
+        [FromServices] UpdateBookCoverHandler handler, CancellationToken cancellationToken)
+    {
+        await handler.HandleAsync(new UpdateBookCoverModel(OwnerId, id, input.PhotoUrl), cancellationToken);
+        return NoContent();
+    }
+
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

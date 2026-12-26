@@ -57,6 +57,13 @@ internal sealed class MongoBookRepository(MongoLibrary library) : IBookRepositor
         return result.MatchedCount == 1;
     }
 
+    public async Task<bool> UpdateCoverAsync(Guid ownerId, Guid id, string photoUrl, CancellationToken cancellationToken)
+    {
+        var update = Builders<BookDocument>.Update.Set(book => book.PhotoUrl, photoUrl);
+        var result = await library.Books.UpdateOneAsync(OwnedBook(ownerId, id), update, cancellationToken: cancellationToken);
+        return result.MatchedCount == 1;
+    }
+
     public async Task<bool> DeleteAsync(Guid ownerId, Guid id, CancellationToken cancellationToken)
     {
         var result = await library.Books.DeleteOneAsync(OwnedBook(ownerId, id), cancellationToken);

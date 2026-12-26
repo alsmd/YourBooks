@@ -65,6 +65,17 @@ public sealed class UpdateBookHandler(IBookRepository books, BookCategories cate
     }
 }
 
+public sealed class UpdateBookCoverHandler(IBookRepository books)
+{
+    public async Task HandleAsync(UpdateBookCoverModel model, CancellationToken cancellationToken)
+    {
+        var photoUrl = Book.NormalizePhotoUrl(model.PhotoUrl)
+            ?? throw new UseCaseException(Failure.InvalidInput, "Informe a URL da nova capa.");
+        if (!await books.UpdateCoverAsync(model.OwnerId, model.Id, photoUrl, cancellationToken))
+            throw new UseCaseException(Failure.NotFound, "Livro não encontrado.");
+    }
+}
+
 public sealed class DeleteBookHandler(IBookRepository books)
 {
     public async Task HandleAsync(DeleteBookModel model, CancellationToken cancellationToken)

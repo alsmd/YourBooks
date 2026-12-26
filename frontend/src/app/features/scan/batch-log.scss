@@ -40,6 +40,9 @@
 .details-content { padding: 1rem; }
 .details-actions { display: flex; justify-content: flex-end; padding: .8rem 1rem; border-top: 1px solid var(--border); }
 .details-cover { inline-size: 6.5rem; max-block-size: 10rem; object-fit: contain; border-radius: .45rem; }
+.cover-button { flex-direction: column; padding: .4rem; font-size: .8rem; }
+.cover-placeholder { display: grid; place-items: center; inline-size: 6.5rem; min-block-size: 6rem; }
+.cover-status .batch-status { margin-block-start: .35rem; }
 .details-data, .details-data dd { margin: 0; }
 .details-data dt { color: var(--muted); font-size: .8rem; font-weight: 730; }
 .details-data dd { overflow-wrap: anywhere; }
